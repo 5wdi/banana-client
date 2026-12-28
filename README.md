@@ -13,12 +13,12 @@ A free Fabric mod for Minecraft 1.21.11 and 26.3.
 
 ## Download
 
-The files for version 1.7.0 are in [website/files](website/files). You need the [Fabric Loader](https://fabricmc.net/use). Put **one** of the two files for your Minecraft version in your `mods` folder:
+The files for version 1.7.1 are in [website/files](website/files). You need the [Fabric Loader](https://fabricmc.net/use). Put **one** of the two files for your Minecraft version in your `mods` folder:
 
 | | Minecraft 1.21.11 | Minecraft 26.3 |
 |---|---|---|
-| Banana OS + mod menu | `banana-os-mc1.21.11-1.7.0.jar` | `banana-os-mc26.3-1.7.0.jar` |
-| Just the mod menu | `banana-client-mc1.21.11-1.7.0.jar` | `banana-client-mc26.3-1.7.0.jar` |
+| Banana OS + mod menu | `banana-os-mc1.21.11-1.7.1.jar` | `banana-os-mc26.3-1.7.1.jar` |
+| Just the mod menu | `banana-client-mc1.21.11-1.7.1.jar` | `banana-client-mc26.3-1.7.1.jar` |
 
 Questions? Join the Discord: https://discord.gg/bananaos
 
@@ -38,7 +38,7 @@ You need a Java 25 JDK. In `mod-1.21.11` or `mod-26.3`, run:
 gradlew.bat build
 ```
 
-(`./gradlew build` on Mac and Linux.) Both files land in `build/libs`. The 1.7.0 downloads were built from this code. If you build them yourself, every file inside is the same.
+(`./gradlew build` on Mac and Linux.) Both files land in `build/libs`. The 1.7.1 downloads were built from this code. If you build them yourself, every file inside is the same.
 
 ## License
 

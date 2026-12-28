@@ -42,12 +42,11 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** Size of the cat on a shoulder, where there is less room. */
 	private static final float SHOULDER_SIZE = 0.8F;
 
-	private static Cat firstPersonBananas;
-	private static Cat firstPersonJakes;
+	private static Cat firstPersonCat;
 
 	private final Ears ears = new Ears();
-	private final Cat bananas = new Cat(false);
-	private final Cat jakesCat = new Cat(true);
+	/** Bananas and Jakes Cat are the same cat in other colors. */
+	private final Cat cat = new Cat();
 
 	public Cosmetics(RenderLayerParent<AvatarRenderState, PlayerModel> renderer) {
 		super(renderer);
@@ -75,11 +74,10 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 			pose.popPose();
 		}
 		if (cat) {
-			Cat worn = jakes ? this.jakesCat : this.bananas;
-			worn.move(time, false);
+			this.cat.move(time, false);
 			pose.pushPose();
 			pose.mulPose(place(this.getParentModel(), top, !state.chestEquipment.isEmpty()));
-			collector.submitModelPart(worn.root, pose, RenderTypes.entityCutout(jakes ? JAKES_CAT : TEXTURE), light, overlay, null);
+			collector.submitModelPart(this.cat.root, pose, RenderTypes.entityCutout(jakes ? JAKES_CAT : TEXTURE), light, overlay, null);
 			pose.popPose();
 		}
 	}
@@ -169,12 +167,11 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		if (!handsFull()) {
 			return;
 		}
-		if (firstPersonBananas == null) {
-			firstPersonBananas = new Cat(false);
-			firstPersonJakes = new Cat(true);
+		if (firstPersonCat == null) {
+			firstPersonCat = new Cat();
 		}
 		boolean jakes = Modules.JAKES_CAT.isOn();
-		Cat cat = jakes ? firstPersonJakes : firstPersonBananas;
+		Cat cat = firstPersonCat;
 		cat.move(Util.getMillis() % 3_600_000 / 1000F, true);
 		pose.pushPose();
 		view(pose, CatLife.at(CatLife.Place.ARMS));
@@ -272,8 +269,6 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 	/** Sits and looks around, lies down, rolls onto its back, paws at the air, rolls on and sits up again. */
 	private static final class Cat {
 		final ModelPart root;
-		/** Jakes Cat has a bigger head, bigger eyes and whiskers. */
-		private final boolean jakes;
 		private final ModelPart body;
 		private final ModelPart head;
 		private final ModelPart eyes;
@@ -283,9 +278,8 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		private final ModelPart tail;
 		private final ModelPart tailTip;
 
-		Cat(boolean jakes) {
-			this.jakes = jakes;
-			this.root = bake(jakes ? jakesCat() : bananas());
+		Cat() {
+			this.root = bake(mesh());
 			this.body = this.root.getChild("body");
 			this.head = this.body.getChild("head");
 			this.eyes = this.head.getChild("eyes");
@@ -298,37 +292,13 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 			this.tailTip = this.tail.getChild("tip");
 		}
 
-		private static MeshDefinition jakesCat() {
-			MeshDefinition mesh = new MeshDefinition();
-			PartDefinition body = mesh.getRoot().addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-2F, -2F, -3F, 4F, 4F, 6F), PartPose.ZERO);
-			CubeListBuilder face = CubeListBuilder.create()
-				.texOffs(0, 12).addBox(-3F, -3F, -4F, 6F, 4.5F, 4.5F)
-				.texOffs(24, 0).addBox(-1F, 0F, -4.5F, 2F, 1.5F, 0.5F)
-				.texOffs(42, 0).addBox(-3.5F, -0.2F, -2.8F, 0.5F, 1.5F, 1F).addBox(3F, -0.2F, -2.8F, 0.5F, 1.5F, 1F)
-				.texOffs(50, 0);
-			for (float x : new float[] {-4.3F, 2.8F}) {
-				face.addBox(x, 0.35F, -3.7F, 1.5F, 0.12F, 0.12F).addBox(x, 0.95F, -3.7F, 1.5F, 0.12F, 0.12F);
-			}
-			PartDefinition head = body.addOrReplaceChild("head", face, PartPose.ZERO);
-			head.addOrReplaceChild("eyes", CubeListBuilder.create().texOffs(32, 3).addBox(-2.5F, -1F, -4.15F, 1.5F, 2F, 0.5F).addBox(1F, -1F, -4.15F, 1.5F, 2F, 0.5F), PartPose.offset(0F, -0.5F, 0F));
-			for (String side : new String[] {"left_ear", "right_ear"}) {
-				head.addOrReplaceChild(side, CubeListBuilder.create().texOffs(24, 3).addBox(-1F, -1F, 0F, 2F, 1F, 1F).texOffs(24, 6).addBox(-0.5F, -2F, 0F, 1F, 1F, 1F), PartPose.offset(side.equals("left_ear") ? 1.9F : -1.9F, -2.9F, -2.4F));
-			}
-			for (int i = 0; i < 4; i++) {
-				body.addOrReplaceChild("leg" + i, CubeListBuilder.create().texOffs(34, 8).addBox(-0.75F, 0F, -0.75F, 1.5F, 3.5F, 1.5F), PartPose.ZERO);
-			}
-			body.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(24, 14).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F), PartPose.offset(0F, -1F, 2.8F))
-				.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(34, 14).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 3F), PartPose.offset(0F, 0F, 2.8F));
-			return mesh;
-		}
-
-		private static MeshDefinition bananas() {
+		private static MeshDefinition mesh() {
 			MeshDefinition mesh = new MeshDefinition();
 			PartDefinition body = mesh.getRoot().addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-2F, -2F, -3.5F, 4F, 4F, 7F), PartPose.ZERO);
 			PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create()
 				.texOffs(0, 12).addBox(-2.5F, -2.5F, -3.5F, 5F, 4F, 4F)
 				.texOffs(24, 0).addBox(-1.5F, -0.4F, -4.1F, 3F, 1.9F, 1F), PartPose.ZERO);
-			head.addOrReplaceChild("eyes", CubeListBuilder.create().texOffs(24, 8).addBox(-1.9F, -0.5F, -3.6F, 1F, 1F, 0.3F).addBox(0.9F, -0.5F, -3.6F, 1F, 1F, 0.3F), PartPose.offset(0F, -0.7F, 0F));
+			head.addOrReplaceChild("eyes", CubeListBuilder.create().texOffs(24, 8).addBox(-1.9F, -0.5F, -3.6F, 1F, 1F, 0.5F).texOffs(27, 8).addBox(0.9F, -0.5F, -3.6F, 1F, 1F, 0.5F), PartPose.offset(0F, -0.7F, 0F));
 			for (String side : new String[] {"left_ear", "right_ear"}) {
 				head.addOrReplaceChild(side, CubeListBuilder.create().texOffs(24, 4).addBox(-0.9F, -1F, 0F, 1.8F, 1F, 1F).texOffs(24, 4).addBox(-0.5F, -1.8F, 0F, 1F, 0.8F, 1F), PartPose.offset(side.equals("left_ear") ? 1.5F : -1.5F, -2.4F, -2F));
 			}
@@ -362,7 +332,7 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 			this.body.yScale = 1F + 0.02F * breathe;
 
 			float look = (Mth.sin(clock * 0.7F) + Mth.sin(clock * 1.13F)) * 0.3F * (1F - lying);
-			this.head.setPos(0F, mix(-1.1F, this.jakes ? 1.5F : 0.7F, back), this.jakes ? -2.5F : -3F);
+			this.head.setPos(0F, mix(-1.1F, 0.7F, back), -3F);
 			this.head.xRot = mix(mix(0.5F, 0.12F, lying), -0.25F, back) + 0.05F * breathe;
 			this.head.yRot = look + playing * 0.3F * Mth.sin(clock * 1.9F);
 			this.head.zRot = 0.12F * Mth.sin(clock * 0.9F) + playing * 0.2F * Mth.sin(clock * 1.4F);
@@ -376,14 +346,14 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 
 			// Blinks, dozes while lying down and squeezes its eyes shut when it is happy.
 			boolean blink = clock % 3.7F < 0.13F || clock % 5.3F < 0.1F;
-			this.eyes.yScale = blink ? 0.12F : this.jakes ? mix(mix(1F, 0.9F, lying), 0.1F, back) : mix(mix(1F, 0.5F, lying), 0.25F, back);
+			this.eyes.yScale = blink ? 0.12F : mix(mix(1F, 0.5F, lying), 0.25F, back);
 			this.leftEar.zRot = 0.12F + 0.4F * twitch(clock, 3.1F, 1F);
 			this.rightEar.zRot = -0.12F - 0.4F * twitch(clock, 4.7F, 0F);
 
 			for (int i = 0; i < 4; i++) {
 				boolean front = i < 2;
 				ModelPart leg = this.legs[i];
-				leg.setPos(i % 2 == 0 ? 1.35F : -1.35F, 1.4F, front ? (this.jakes ? -2.2F : -2.6F) : this.jakes ? 1.8F : 2.2F);
+				leg.setPos(i % 2 == 0 ? 1.35F : -1.35F, 1.4F, front ? -2.6F : 2.2F);
 				float sitting = front ? 0.5F : -1.05F;
 				float paws = (front ? -0.35F : 0.3F) + 0.45F * Mth.sin(clock * 5.2F + i * 1.7F);
 				leg.xRot = mix(mix(sitting, -1.5F, lying), paws, back);
