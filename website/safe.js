@@ -1,14 +1,15 @@
 // The pictures of the PC, the file check and the download picker.
 {
-  const VERSION = "1.6.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaos";
+  const VERSION = "1.6.1", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaos";
   const KINDS = {
     os: {name: "Banana OS + mod menu", text: "Minecraft's title screen turns into a PC with a desktop and a Start menu. The whole mod menu is included."},
     client: {name: "Just the mod menu", text: "Only the Right Shift menu: 13 UI modules, cosmetics and Edit UI. Your title screen stays normal."}};
   // Update these when a new version comes out: SHA-256 of each file.
   const NOW = [
-    ["os", "1.21.11", "026e7c27607862300c0367e03841bdca17e239dcead8b9baa7ca5f406d1a6d06", 1042895], ["os", "26.3", "4c5108792a232e27a709587a97c1ec9b785b3a5204627107f17d96fcfc0c05a6", 1068412],
-    ["client", "1.21.11", "482501c7dfcf899e524bcaed7621db720e8a7e931a770ca64ce5c507af15171d", 509461], ["client", "26.3", "f47c312c876ae809fe9ee12899f36a12e9083f4bde21a353b7fb42e6fd478601", 534288]];
+    ["os", "1.21.11", "c5f49b1062e8ebc7b4aeee393b9a03c878e69ecfc5d58118beb6c075a9e8a76a", 1038938], ["os", "26.3", "d80993c33732726facda954f6b009a8dc35072a0b7182ce990523e2970c32cf8", 1064415],
+    ["client", "1.21.11", "8669be35e24c9e64e792ab0ef5e2224e12a40fa1837261539cce46c613d1cdd3", 505504], ["client", "26.3", "4e55ec5f50ce4275981341547b567759cee9520ccf7e6c2217fa650f738572bc", 530292]];
   const OLD = {
+    "026e7c27607862300c0367e03841bdca17e239dcead8b9baa7ca5f406d1a6d06": "1.6.0 for 1.21.11", "4c5108792a232e27a709587a97c1ec9b785b3a5204627107f17d96fcfc0c05a6": "1.6.0 for 26.3", "482501c7dfcf899e524bcaed7621db720e8a7e931a770ca64ce5c507af15171d": "1.6.0 for 1.21.11, just the menu", "f47c312c876ae809fe9ee12899f36a12e9083f4bde21a353b7fb42e6fd478601": "1.6.0 for 26.3, just the menu",
     "be91a31c28677a355e682a279e7328c98c01b3cc000ac58c908b6f357ad973cd": "1.5.0 for 1.21.11", "85e7ffc178056dd70f6e1905275577f84624a0676d7b51b88df7d10903f6d887": "1.5.0 for 26.3", "19bf34242dae4fd3e7fef61f27e2c67e0a9ac58e80130767f6a2e95808fe432d": "1.5.0 for 1.21.11, just the menu", "2f74876de21ea5e8f5a06d47300c1bc7274538a1e3638d1bd123af72d1df5315": "1.5.0 for 26.3, just the menu",
     "0e137f9248c3f5de37f3d83f7ced169adb8527b3b5eced6f15741ea082d9bfaa": "1.2.1 for 1.21.11", "b33fdd845eeaf63305022c273112828f600dbd7534f932789a62a599aefe9d5f": "1.3.0 for 1.21.11", "ad76f919777b4f200ca70a4cfc7a656b03f8a74ba002cd92673a0a7ae76da9e4": "1.4.0 for 1.21.11", "2269f4f63d75f2dfc456b9f7e919ed8c4b10c575077b14ca3cda2648640bcabb": "1.4.1 for 1.21.11",
     "e36f719a27f08bd7bd71d53c867a3fbfb4ff0599fff61abb67609e2fc06c0942": "1.2.1 for 26.3", "99dedff795b668f6cf88937a1ab84972b4d81d2df84e97024d0d0471a3301393": "1.3.0 for 26.3", "4cdbd5140a8e22344db5140bf96eaaaf208bb36c7ae8be02e5644f50a4e9e141": "1.4.0 for 26.3", "712e2319c215400d671fb3637f5b3caccbe71167d6b7e3d474bc3e54af66b70a": "1.4.1 for 26.3"};
@@ -55,7 +56,7 @@
     const n = Math.min(count, 420); wall.innerHTML = Array.from({length: n}, (_, i) => `<i${bad.includes(i) ? ' class="hit"' : ""}></i>`).join("");
     $("#walltext").textContent = text;
   };
-  tiles(178, [], "Banana OS 1.6.0 for 1.21.11: all 178 code files looked at, nothing found");
+  tiles(178, [], "Banana OS 1.6.1 for 1.21.11: all 178 code files looked at, nothing found");
 
   async function unpack(bytes) { // reads a .jar, which is a zip
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = [];
