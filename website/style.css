@@ -171,6 +171,7 @@ aside{display:flex;flex-direction:column;padding:14px 12px 10px}
 .glass:hover::after{opacity:1;will-change:transform}
 
 /* cat */
+.seg.big{margin-top:24px;border-radius:15px}.seg.big button{min-height:52px;padding:0 26px;font-size:18px;font-weight:600}.seg.big .pill{border-radius:15px}
 .split{max-width:1520px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:center}
 .booth{position:relative}
 .booth::before{content:"";position:absolute;inset:2% 2% 8%;border-radius:50%;background:radial-gradient(closest-side,rgb(255 210 63/.62),rgb(255 128 60/.34) 46%,rgb(255 107 158/.12) 72%,transparent)}

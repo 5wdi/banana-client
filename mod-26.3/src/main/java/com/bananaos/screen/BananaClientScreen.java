@@ -350,15 +350,17 @@ public class BananaClientScreen extends PcScreen {
 		boolean wide = w > 480;
 		float previewW = wide ? Math.min(250, w * 0.4F) : 0;
 		float cardW = w - 24 - (wide ? previewW + GAP : 0);
+		// A bit lower in a small window, so all of them and the notes fit.
+		float cardH = Math.max(52, Math.min(84, (h - 64) / modules.size() - GAP));
 		Ui.clip(x + 1, y + 1, w - 2, h - 2);
 		this.spotlight(x, y, w, h);
 		for (int i = 0; i < modules.size(); i++) {
-			this.drawCard(modules.get(i), x + 12, y + 12 + i * (84 + GAP), cardW, 84, this.appeared(now, i + 1), c, now);
+			this.drawCard(modules.get(i), x + 12, y + 12 + i * (cardH + GAP), cardW, cardH, this.appeared(now, i + 1), c, now);
 		}
 		Ui.unclip();
 		float appeared = this.appeared(now, 3);
 		Ui.opacity(this.opacity * appeared);
-		float noteY = y + 12 + modules.size() * (84 + GAP) + 14;
+		float noteY = y + 12 + modules.size() * (cardH + GAP) + 6;
 		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.view"), cardW - 8), x + 16, noteY, c.muted);
 		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.you"), cardW - 8), x + 16, noteY + 18, c.muted);
 		if (!wide) {

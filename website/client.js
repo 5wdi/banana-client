@@ -9,7 +9,7 @@
     ["cps", "mouse", "CPS", "Clicks per second, left and right"], ["coordinates", "pin", "Coordinates", "Where you are"], ["compass", "compass", "Compass", "A strip that turns with you"],
     ["clock", "clock", "Clock", "Your real time"], ["armor", "shield", "Armor", "Your armor and its health"], ["potions", "potion", "Potions", "Your effects and the time left"],
     ["speed", "walk", "Speed", "Blocks per second"], ["combo", "swords", "Combo", "Hits in a row without being hurt"], ["memory", "chip", "Memory", "Memory in use"], ["playtime", "hourglass", "Play Time", "Time since you joined"],
-    ["ears", "ears", "Cat Ears", "Fluffy ears that twitch", "cosmetics"], ["cat", "cat", "Head Cat", "A cat on your head that rolls onto its back", "cosmetics"]
+    ["ears", "ears", "Cat Ears", "Fluffy ears that twitch", "cosmetics"], ["cat", "cat", "Bananas", "The orange cat, on your head", "cosmetics"], ["jake", "cat", "Jakes Cat", "The gray tabby, on your head", "cosmetics"]
   ].map(([id, icon, name, text, tab = "ui"]) => ({id, icon, name, text, tab}));
   const KEY = "banana-client";
   const state = {on: ["keystrokes", "fps", "compass", "coordinates", "clock", "speed", "ears", "cat"], tab: "ui", snap: true, white: false, places: {}};
@@ -43,7 +43,9 @@
     }
     slideTabs(); counts();
   }
+  const CATS = ["cat", "jake"];
   function toggle(id, on = !isOn(id)) {
+    if (on && CATS.includes(id)) for (const other of CATS) if (other !== id && isOn(other)) toggle(other, false); // there is room for one cat
     state.on = state.on.filter(x => x !== id);
     if (on) state.on.push(id);
     const b = inner.querySelector(`[data-module=${id}]`);
@@ -229,7 +231,7 @@
     if (els.keystrokes) { const keys = Object.keys(down).join(); if (keys !== els.keystrokes.keys) { els.keystrokes.keys = keys; for (const s of els.keystrokes.querySelectorAll("[data-k]")) s.classList.toggle("down", !!down[s.dataset.k]); } }
     if (els.compass && (Math.abs((els.compass.yaw ?? 1e9) - you.yawNow) > .25)) { els.compass.yaw = you.yawNow; compass(); }
     if (now - tickAt > 90) { tickAt = now; tick(now); }
-    if (preview && stage.classList.contains("menu")) { preview.ears = isOn("ears"); preview.cat = isOn("cat"); preview.draw(now); }
+    if (preview && stage.classList.contains("menu")) { preview.ears = isOn("ears"); preview.cat = CATS.find(isOn); preview.draw(now); }
     if (seen && !document.hidden) requestAnimationFrame(frame); else running = false;
   }
   function tick(now) {

@@ -20,9 +20,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
-/** The cat ears and the cat, drawn on the player's own head. Sizes are in the pixels of a skin, with y pointing down. */
+/** The cat ears and the cats, drawn on the player's own head. Sizes are in the pixels of a skin, with y pointing down. */
 public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel> {
 	private static final Identifier TEXTURE = BananaOs.id("textures/cosmetics/cat.png");
+	private static final Identifier JAKES_CAT = BananaOs.id("textures/cosmetics/jakes_cat.png");
 	private static final float PI = (float) Math.PI;
 	/** Seconds until the cat starts over. */
 	private static final float ROUTINE = 18F;
@@ -37,7 +38,8 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 	@Override
 	public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
 		boolean ears = Modules.CAT_EARS.isOn();
-		boolean cat = Modules.HEAD_CAT.isOn();
+		boolean jakes = Modules.JAKES_CAT.isOn();
+		boolean cat = jakes || Modules.BANANAS.isOn();
 		Minecraft minecraft = Minecraft.getInstance();
 		if (!ears && !cat || state.isInvisible || minecraft.player == null || state.id != minecraft.player.getId()) {
 			return;
@@ -54,7 +56,7 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		}
 		if (cat) {
 			this.cat.move(time);
-			collector.submitModelPart(this.cat.root, pose, RenderTypes.entityCutout(TEXTURE), light, overlay, null);
+			collector.submitModelPart(this.cat.root, pose, RenderTypes.entityCutout(jakes ? JAKES_CAT : TEXTURE), light, overlay, null);
 		}
 		pose.popPose();
 	}

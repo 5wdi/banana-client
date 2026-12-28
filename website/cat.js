@@ -16,8 +16,9 @@ const Cat3D = (() => {
   const add = (to, p) => (to.kids.push(p), p);
 
   const SKIN = 64; // the player's texture sits below the cat's
+  const FINE = 4; // Jakes Cat has 4 dots per pixel of a skin
   const painted = new Promise(done => {
-    const c = document.createElement("canvas"), g = c.getContext("2d"), img = new Image();
+    const c = document.createElement("canvas"), g = c.getContext("2d"), img = new Image(), jake = new Image();
     c.width = 64; c.height = 128;
     const r = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y + SKIN, w, h); };
     // a player in a banana hoodie
@@ -35,10 +36,19 @@ r("#ffd23f", 0, 0, 64, 64);
     const skin = g.getImageData(0, SKIN, 64, 64);
     for (let i = 0; i < skin.data.length; i += 4) { const n = 1 - ((Math.sin(i * 12.99) * 43758.5) % 1) * .045; for (let k = 0; k < 3; k++) skin.data[i + k] *= n; }
     g.putImageData(skin, 0, SKIN);
-    img.onload = () => { g.drawImage(img, 0, 0); done(c); };
-    img.src = CAT;
+    const load = (i, src) => new Promise(ok => { i.onload = ok; i.src = src; });
+    Promise.all([load(img, CAT), load(jake, JAKES_CAT)]).then(() => {
+      g.drawImage(img, 0, 0);
+      const [bananas, jakes] = [0, 1].map(which => {
+        const t = document.createElement("canvas"), k = t.getContext("2d"); t.width = c.width * FINE; t.height = c.height * FINE;
+        k.imageSmoothingEnabled = false; k.drawImage(c, 0, 0, t.width, t.height);
+        if (which) { k.clearRect(0, 0, t.width, 40 * FINE); k.drawImage(jake, 0, 0); }
+        return t;
+      });
+      done({skin: c, cat: bananas, jake: jakes});
+    });
   });
-  painted.then(c => { const f = document.querySelector("#face"); f.getContext("2d").drawImage(c, 8, SKIN + 8, 8, 8, 0, 0, 8, 8); });
+  painted.then(({skin: c}) => { const f = document.querySelector("#face"); f.getContext("2d").drawImage(c, 8, SKIN + 8, 8, 8, 0, 0, 8, 8); });
 
   function build() {
     const S = SKIN, root = part(), all = {root};
@@ -96,7 +106,7 @@ r("#ffd23f", 0, 0, 64, 64);
   /** @param view how close to look: {y: middle, zoom: pixels of a skin that fit in the height, turn: true to turn slowly} */
   return function (canvas, view) {
     const gl = canvas.getContext("webgl", {alpha: true, antialias: true, premultipliedAlpha: false}), m = build();
-    const self = {ears: true, cat: true, routine: 4.5, lookX: 0, lookY: 0, spin: 0, draw() {}};
+    const self = {ears: true, cat: "cat", routine: 4.5, lookX: 0, lookY: 0, spin: 0, draw() {}};
     if (!gl) return self;
     const shader = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
     const program = gl.createProgram();
@@ -109,11 +119,12 @@ r("#ffd23f", 0, 0, 64, 64);
     gl.bufferData(gl.ARRAY_BUFFER, out, gl.DYNAMIC_DRAW); gl.enable(gl.DEPTH_TEST);
     let area = [canvas.clientWidth, canvas.clientHeight]; new ResizeObserver(() => { area = [canvas.clientWidth, canvas.clientHeight]; }).observe(canvas);
     let ready = false, before = 0, yaw = -.45, pitch = 0;
-    painted.then(c => {
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    const furs = {}; let worn = "cat"; // Bananas is "cat", Jakes Cat is "jake"
+    painted.then(all => { for (const which of ["jake", "cat"]) {
+      gl.bindTexture(gl.TEXTURE_2D, furs[which] = gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, all[which]);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      ready = true;
+      } ready = true;
     });
     self.draw = now => {
       const dpr = Math.min(1.5, devicePixelRatio) * Quality.scale, w = Math.round(area[0] * dpr), h = Math.round(area[1] * dpr);
@@ -121,7 +132,8 @@ r("#ffd23f", 0, 0, 64, 64);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       const step = Math.min(.1, (now - before) / 1000); before = now; self.routine += step;
       const clock = now / 1000, follow = 1 - Math.exp(-step * 7);
-      move(m, clock, self.routine, self.cat);
+      move(m, clock, self.routine, !!self.cat);
+      if (self.cat && self.cat !== worn) gl.bindTexture(gl.TEXTURE_2D, furs[worn = self.cat]);
       yaw += ((self.lookX * .7 + self.spin + (view.turn ? sin(clock * .45) * .5 : 0)) - yaw) * follow; pitch += (self.lookY * .35 - pitch) * follow;
       m.head.rot = [pitch * .8, self.lookX * .25, 0];
       let n = 0; const scale = 2 / view.zoom, far = 90, tilt = .16 + pitch * .3, wide = scale * h / w;
@@ -163,6 +175,10 @@ r("#ffd23f", 0, 0, 64, 64);
   }, {passive: true});
   canvas.onpointerdown = e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointerup = canvas.onpointercancel = () => { held = null; };
+  // Bananas or Jakes Cat
+  const pick = $("#pick"), choose = b => { big.cat = b.dataset.cat; for (const o of pick.querySelectorAll("button")) { o.classList.toggle("on", o === b); o.ariaPressed = o === b; } slide(pick, b); if (calm) big.draw(3000); };
+  pick.onclick = e => { const b = e.target.closest("button"); if (b) choose(b); };
+  new ResizeObserver(() => slide(pick, pick.querySelector(".on"))).observe(pick);
   // Petting the cat
   canvas.onclick = e => {
     const b = canvas.parentNode.getBoundingClientRect();
