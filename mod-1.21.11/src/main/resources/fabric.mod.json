@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "bananaos",
+	"version": "${version}",
+	"name": "Banana OS",
+	"description": "Turns the Minecraft menu into a PC: boot screen with startup sound, lock screen with your player head, and a desktop with a taskbar and start menu.",
+	"authors": ["5wdi"],
+	"contact": { "homepage": "https://discord.gg/9yGZqPMnY" },
+	"license": "MIT",
+	"icon": "assets/bananaos/icon.png",
+	"environment": "client",
+	"mixins": ["bananaos.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.17.0",
+		"minecraft": "1.21.11",
+		"java": ">=21",
+		"fabric-resource-loader-v1": "*"
+	}
+}

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-files="files/">
+<head>
+<meta charset="utf-8">
+<title>Banana Client</title>
+<meta name="claude:search" content="Website for Banana Client and Banana OS, a Minecraft mod menu. Visitors can use a working copy of the in-game menu over a 3D block world they can walk through, pet a cat that rolls over on a player's head, and check a mod file for signs of a RAT or token logger in their browser. A giant banana made of blocks breaks apart and builds new shapes while scrolling.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Banana Client is a free Minecraft mod menu for 1.21.11 and 26.3. Try the menu right here and check the file yourself.">
+<link rel="icon" href="img/banana.png">
+<link rel="stylesheet" href="assets.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header>
+  <a class="brand" href="#home"><img src="img/banana.png" alt="" width="34" height="34"><b>Banana Client</b></a>
+  <nav id="nav" aria-label="Sections">
+    <span class="pill" aria-hidden="true"></span>
+    <a href="#home">Home</a><a href="#try">Try it</a><a href="#cat">Cat</a><a href="#pc">The PC</a><a href="#safe">Not a RAT</a><a href="#download">Download</a>
+  </nav>
+</header>
+
+<main>
+<section id="home" class="hero">
+  <div class="words">
+    <h1><span class="wave">Banana</span> <span class="wave">Client</span></h1>
+    <p class="lead">A free Minecraft mod menu with keystrokes, FPS, a compass and a cat that lives on your head.</p>
+    <p class="row"><a class="btn big" href="#download">Download</a><a class="btn big plain" href="#try">Try it here</a></p>
+    <p class="for">Fabric 1.21.11 and 26.3</p>
+  </div>
+  <div class="space" data-cubes="banana" aria-hidden="true"></div>
+</section>
+
+<section id="try" class="wide">
+  <h2 class="wave">This is the real menu. Use it.</h2>
+  <p class="lead">Turn things on, drag the window, press Edit UI. Close the menu and you're in a block world: walk with WASD, jump with Space, left click breaks blocks and right click places them.</p>
+  <div data-tilt="34"><div class="frame">
+  <div id="stage" tabindex="0" aria-label="Working copy of the Banana Client menu over a block world. Right Shift opens and closes the menu.">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+    <div id="hud"></div>
+    <div id="client" role="group" aria-label="Banana Client menu">
+      <div class="lights in" aria-hidden="true"><i></i><i></i></div>
+      <aside>
+        <div class="title"><img src="img/banana.png" alt="" width="42" height="42"><span><b>Banana Client</b><small>Version 1.5.0</small></span></div>
+        <div class="tabs" id="tabs"><span class="pill" aria-hidden="true"></span></div>
+        <div class="me"><canvas id="face" width="8" height="8" aria-hidden="true"></canvas><span><b>You</b><small>Online</small></span></div>
+      </aside>
+      <div class="page">
+        <div class="head"><h3 id="tabname">UI</h3><small id="tabtext"></small></div>
+        <div class="inner" id="inner"></div>
+      </div>
+      <footer>
+        <button id="light" class="switch" aria-pressed="false"><b>White mode</b><i></i></button>
+        <small class="hint">Right Shift closes the menu</small>
+        <button id="off" class="btn plain small">Turn all off</button>
+        <button id="edit" class="btn small">Edit UI</button>
+      </footer>
+    </div>
+    <div id="editor" hidden>
+      <small id="edittext"></small>
+      <div><span class="seg" id="seg"><span class="pill" aria-hidden="true"></span><button data-snap="1">Snap</button><button data-snap="0">Smooth</button></span><button class="btn plain small" id="reset">Reset</button><button class="btn small" id="done">Done</button></div>
+    </div>
+    <button id="reopen" class="btn small" hidden>Open the menu</button>
+  </div>
+  </div></div>
+  <p class="note">Ping, armor, potions and memory show example numbers here. In the game they're real.</p>
+</section>
+
+<section id="cat" class="split">
+  <div>
+    <h2 class="wave">A cat on your head</h2>
+    <p class="lead">It looks around, lies down, rolls onto its back and paws at the air. Click it to pet it.</p>
+    <p>Cat ears come with it, and you can wear both. Press F5 in the game to see yourself. Only you can see your cosmetics.</p>
+    <p class="row"><button class="btn" id="roll">Make it roll over</button><button class="btn plain" id="sit">Sit up</button></p>
+  </div>
+  <div class="booth"><canvas id="bigcat" aria-label="A blocky player in a banana hoodie with an orange cat on their head"></canvas></div>
+</section>
+
+<section id="pc" class="wide">
+  <h2 class="wave">Your title screen is a PC now</h2>
+  <p class="lead">Banana OS starts Minecraft up like a computer, with a lock screen, a desktop, a Start menu for your worlds and windows you can drag. The mod menu is included.</p>
+  <div data-tilt="42"><div class="monitor"><div id="screen"></div></div></div>
+  <div class="thumbs" id="thumbs"></div>
+</section>
+
+<section id="safe">
+  <div class="top">
+    <div>
+      <h2 class="wave">Not a RAT. Check it yourself.</h2>
+      <p class="lead">A RAT is a fake mod that steals your account. It has to read your login token and send it over the internet. Banana Client has no code for either.</p>
+    </div>
+    <div class="space" data-cubes="shield" aria-hidden="true"></div>
+  </div>
+
+  <div class="scanner">
+    <label id="drop" for="jar"><span class="tile"><i class="i i-shield"></i></span><b>Drop your mod file here</b><span>or click to pick the .jar. It stays on your PC, nothing is uploaded.</span><input type="file" id="jar" accept=".jar"></label>
+    <div class="scan"><div id="wall" aria-hidden="true"></div><small id="walltext"></small></div>
+    <div id="result" aria-live="polite">
+      <ol class="how">
+        <li><b>Fingerprint.</b> The file's SHA-256 has to match the real one. Change one byte and it doesn't.</li>
+        <li><b>Code.</b> Every code file is searched for the things a RAT needs.</li>
+        <li><b>Answer.</b> You see what was found, and in which file.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="facts" id="facts"></div>
+  <div class="glass source"><div><b>It's open source</b><p>All the code for the mod and this website is public. Read it, or build the mod yourself.</p></div><a class="btn" href="https://github.com/5wdi/banana-client" target="_blank" rel="noopener">See the code on GitHub</a></div>
+  <details><summary>Fingerprints of the real 1.5.0 files</summary><div id="hashes"></div></details>
+  <p class="tips">Want a second opinion? Upload the file to <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>, which runs it through many antivirus programs. This page only vouches for our own files. If somebody sends you a Banana Client in a DM and the check says it isn't ours, delete it.</p>
+</section>
+
+<section id="download">
+  <div class="top">
+    <div><h2 class="wave">Get it. It's free.</h2><p class="lead">Pick what you want and your Minecraft version.</p></div>
+    <div class="space small" data-cubes="arrow" aria-hidden="true"></div>
+  </div>
+  <div class="choices" id="kinds" role="group" aria-label="What to download"></div>
+  <div class="get">
+    <div class="pick">
+      <span class="seg" id="versions"><span class="pill" aria-hidden="true"></span><button data-mc="1.21.11">1.21.11</button><button data-mc="26.3">26.3</button></span>
+      <a class="btn big" id="get" href="#download">Download</a>
+      <small id="getinfo"></small>
+    </div>
+    <ol>
+      <li>Install the newest <a href="https://fabricmc.net/use" target="_blank" rel="noopener">Fabric Loader</a>.</li>
+      <li>Put the file in your <b>mods</b> folder. You only need one of the two, so delete any older Banana file.</li>
+      <li>Start Minecraft and press <b>Right Shift</b> in a world.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="soon">
+  <div class="space" data-cubes="star" aria-hidden="true"></div>
+  <h2 class="wave">Coming soon</h2>
+  <p class="lead">New visuals are on the way</p>
+  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  <p class="row"><a class="btn big" href="https://discord.gg/bananaos" target="_blank" rel="noopener">Join the Discord</a></p>
+</section>
+</main>
+
+<footer class="end"><img src="img/banana.png" alt="" width="26" height="26"><span>Banana Client and Banana OS, made by 5wdi. Not made by or connected to Mojang or Microsoft.</span><a href="https://github.com/5wdi/banana-client" target="_blank" rel="noopener">GitHub</a><a href="https://discord.gg/bananaos" target="_blank" rel="noopener">discord.gg/bananaos</a></footer>
+
+<script src="cat-texture.js"></script>
+<script src="banana-blocks.js"></script>
+<script src="effects.js"></script>
+<script src="glow.js"></script>
+<script src="world.js"></script>
+<script src="cat.js"></script>
+<script src="client.js"></script>
+<script src="safe.js"></script>
+</body>
+</html>

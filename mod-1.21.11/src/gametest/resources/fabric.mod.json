@@ -1,0 +1,8 @@
+{
+	"schemaVersion": 1,
+	"id": "bananaos-test",
+	"version": "1.0.0",
+	"name": "Banana OS tests",
+	"environment": "client",
+	"entrypoints": { "fabric-client-gametest": ["com.bananaos.test.MenuTest"] }
+}
