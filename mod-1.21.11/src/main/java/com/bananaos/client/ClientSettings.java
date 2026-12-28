@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +32,8 @@ public final class ClientSettings {
 	public static float windowX;
 	public static float windowY;
 	public static Module.Tab tab = Module.Tab.UI;
+	/** The key that picks up the cat. */
+	public static int catKey = InputConstants.KEY_U;
 	private static boolean loaded;
 	private static boolean changed;
 	private static int writes;
@@ -82,6 +85,13 @@ public final class ClientSettings {
 		if (json.has("snap")) {
 			snap = json.get("snap").getAsBoolean();
 		}
+		if (json.has("catKey")) {
+			try {
+				catKey = InputConstants.getKey(json.get("catKey").getAsString()).getValue();
+			} catch (IllegalArgumentException e) {
+				catKey = InputConstants.KEY_U;
+			}
+		}
 		if (json.has("before")) {
 			// From before 1.5; left out the next time this is written.
 			if (OldOptions.restore(json.getAsJsonObject("before"))) {
@@ -114,6 +124,8 @@ public final class ClientSettings {
 		json.addProperty("windowY", windowY);
 		json.addProperty("tab", tab.name());
 		json.addProperty("snap", snap);
+		// By name, as the numbers of the keys are different in newer versions of the game.
+		json.addProperty("catKey", Compat.key(catKey).getName());
 		return json;
 	}
 

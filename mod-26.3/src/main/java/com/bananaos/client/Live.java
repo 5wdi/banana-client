@@ -56,6 +56,7 @@ public final class Live {
 			combo = 0;
 		}
 		lastHurtTime = player.hurtTime;
+		CatLife.tick();
 		for (Module.Hud hud : Modules.HUDS) {
 			if (hud.isOn()) {
 				hud.tick();

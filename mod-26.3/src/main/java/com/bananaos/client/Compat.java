@@ -1,7 +1,10 @@
 package com.bananaos.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /** The few things that work differently between Minecraft versions; the rest of this package is the same in all of them. */
@@ -16,6 +19,22 @@ public final class Compat {
 
 	public static void open(Screen screen) {
 		Minecraft.getInstance().gui.setScreen(screen);
+	}
+
+	/** How far the player is in swinging an arm, from 0 to 1. */
+	static float swing(AvatarRenderState state) {
+		return state.swingAnimation;
+	}
+
+	public static InputConstants.Key key(int number) {
+		return InputConstants.Type.KEYBOARD.getOrCreate(number);
+	}
+
+	/** A short message above the hotbar. */
+	public static void hint(Component text) {
+		if (Minecraft.getInstance().player != null) {
+			Minecraft.getInstance().player.sendOverlayMessage(text);
+		}
 	}
 
 	/** Whether F1 is hiding the HUD. */

@@ -38,6 +38,7 @@ public class BananaClientScreen extends PcScreen {
 	private static final float RADIUS = 20;
 	private static final float CARD = 68;
 	private static final float GAP = 10;
+	private static final float KEY_ROW = 52;
 	private static final long CLOSE_TIME = 150;
 
 	private final long openedAt = Util.getMillis();
@@ -55,6 +56,8 @@ public class BananaClientScreen extends PcScreen {
 	/** "Turn all off" needs a second click before this time. */
 	private long confirmUntil;
 	private float opacity;
+	/** Waiting for the new key that picks up the cat. */
+	private boolean askingKey;
 
 	public BananaClientScreen() {
 		super(BananaOs.text("client"));
@@ -205,6 +208,7 @@ public class BananaClientScreen extends PcScreen {
 		this.scroll = 0;
 		this.scrollTarget = 0;
 		this.maxScroll = 0;
+		this.askingKey = false;
 		ClientSettings.tab = tab;
 		ClientSettings.save();
 	}
@@ -351,18 +355,22 @@ public class BananaClientScreen extends PcScreen {
 		float previewW = wide ? Math.min(250, w * 0.4F) : 0;
 		float cardW = w - 24 - (wide ? previewW + GAP : 0);
 		// A bit lower in a small window, so all of them and the notes fit.
-		float cardH = Math.max(52, Math.min(84, (h - 64) / modules.size() - GAP));
+		float cardH = Math.max(52, Math.min(84, (h - 64 - KEY_ROW - GAP) / modules.size() - GAP));
 		Ui.clip(x + 1, y + 1, w - 2, h - 2);
 		this.spotlight(x, y, w, h);
 		for (int i = 0; i < modules.size(); i++) {
 			this.drawCard(modules.get(i), x + 12, y + 12 + i * (cardH + GAP), cardW, cardH, this.appeared(now, i + 1), c, now);
 		}
+		float keyY = y + 12 + modules.size() * (cardH + GAP);
+		this.drawCatKey(x + 12, keyY, cardW, this.appeared(now, modules.size() + 1), c);
 		Ui.unclip();
 		float appeared = this.appeared(now, 3);
 		Ui.opacity(this.opacity * appeared);
-		float noteY = y + 12 + modules.size() * (cardH + GAP) + 6;
-		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.view"), cardW - 8), x + 16, noteY, c.muted);
-		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.you"), cardW - 8), x + 16, noteY + 18, c.muted);
+		float noteY = keyY + KEY_ROW + GAP + 6;
+		if (noteY + 28 < y + h) {
+			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.view"), cardW - 8), x + 16, noteY, c.muted);
+			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.you"), cardW - 8), x + 16, noteY + 18, c.muted);
+		}
 		if (!wide) {
 			return;
 		}
@@ -376,6 +384,34 @@ public class BananaClientScreen extends PcScreen {
 		if (this.minecraft.player != null && this.opacity > 0.98F && now - this.openedAt > 260 && appeared > 0.6F) {
 			Ui.player(left + 2, top + 2, previewW - 4, high - 4, this.mouseX, this.mouseY, this.minecraft.player);
 		}
+	}
+
+	/** Shows the key that picks up the cat, and asks for another one when it is clicked. */
+	private void drawCatKey(float x, float y, float w, float appeared, Colors c) {
+		Component name = BananaOs.text("client.cat.key");
+		float glow = this.button("client.cat.key", name, x, y, w, KEY_ROW, () -> this.askingKey = !this.askingKey);
+		float asking = this.spring("asking", this.askingKey ? 1F : 0F);
+		float lit = Math.max(0F, Math.min(1F, asking));
+		Ui.opacity(this.opacity * appeared);
+		y += (1F - appeared) * 22 - 2 * glow;
+		if (glow > 0.02F || lit > 0.02F) {
+			Ui.glow(x, y + 2, w, KEY_ROW, 12, 8 + 6 * glow, Ui.alpha(YELLOW, 0.1F * lit + 0.14F * glow));
+		}
+		Ui.card(x, y, w, KEY_ROW, 12, Ui.over(c.card, Ui.alpha(c.text, 0.04F * glow)), Ui.over(Ui.over(c.window, c.line), Ui.alpha(c.accent, 0.65F * lit + 0.2F * glow)));
+
+		Component key = this.askingKey ? Component.literal("...") : Compat.key(ClientSettings.catKey).getDisplayName();
+		key = Ui.fit(Ui.Type.STRONG, key, w * 0.4F);
+		float keyW = Math.max(32, Ui.textWidth(Ui.Type.STRONG, key) + 20);
+		float keyX = x + w - 14 - keyW;
+		float keyY = y + (KEY_ROW - 30) / 2;
+		float textW = keyX - x - 26;
+		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, name, textW), x + 14, y + KEY_ROW / 2 - 9, c.text);
+		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text(this.askingKey ? "client.cat.press" : "client.cat.change"), textW), x + 14, y + KEY_ROW / 2 + 11, c.muted);
+		Ui.pushScale(keyX + keyW / 2, keyY + 15, 1F + 0.05F * glow + (this.askingKey ? 0.05F * (float) Math.sin(Util.getMillis() / 160.0) : 0F));
+		Ui.gradient(keyX, keyY + 2, keyW, 28, 8, 0xFFB98A00, 0xFFB96A00);
+		Ui.gradient(keyX, keyY, keyW, 27, 8, YELLOW, ORANGE);
+		Ui.centered(Ui.Type.STRONG, key, keyX + keyW / 2, keyY + 13.5F, DARK_TEXT);
+		Ui.pop();
 	}
 
 	private void drawSoon(float x, float y, float w, float h, Colors c, long now) {
@@ -464,6 +500,11 @@ public class BananaClientScreen extends PcScreen {
 
 	// --- moving and keys ---
 
+	/** Whether the next key becomes the one that picks up the cat. */
+	public boolean isAskingKey() {
+		return this.askingKey;
+	}
+
 	private void move(float mouseX, float mouseY) {
 		if (!Float.isNaN(this.grabX)) {
 			ClientSettings.windowX += mouseX - this.grabX;
@@ -489,6 +530,14 @@ public class BananaClientScreen extends PcScreen {
 
 	@Override
 	protected boolean onKey(KeyEvent event) {
+		if (this.askingKey) {
+			this.askingKey = false;
+			if (!event.isEscape() && event.key() > 0) {
+				ClientSettings.catKey = event.key();
+				ClientSettings.save();
+			}
+			return true;
+		}
 		if (event.isEscape()) {
 			this.onClose();
 			return true;

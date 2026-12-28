@@ -12,7 +12,7 @@
     ["ears", "ears", "Cat Ears", "Fluffy ears that twitch", "cosmetics"], ["cat", "cat", "Bananas", "The orange cat, on your head", "cosmetics"], ["jake", "cat", "Jakes Cat", "The gray tabby, on your head", "cosmetics"]
   ].map(([id, icon, name, text, tab = "ui"]) => ({id, icon, name, text, tab}));
   const KEY = "banana-client";
-  const state = {on: ["keystrokes", "fps", "compass", "coordinates", "clock", "speed", "ears", "cat"], tab: "ui", snap: true, white: false, places: {}};
+  const state = {on: ["keystrokes", "fps", "compass", "coordinates", "clock", "speed", "ears", "cat"], tab: "ui", snap: true, white: false, places: {}, key: "KeyU"};
   try { const old = JSON.parse(localStorage.getItem(KEY)); for (const k in state) if (old && typeof old[k] === typeof state[k]) state[k] = old[k]; } catch {}
   if (!TABS.some(t => t.id === state.tab) || !Array.isArray(state.on)) Object.assign(state, {tab: "ui", on: []});
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
@@ -29,14 +29,14 @@
   const slideTabs = () => slide(tabs, tabs.querySelector(`[data-tab=${state.tab}]`));
 
   function openTab(id) {
-    state.tab = id; save();
+    state.tab = id; asking = false; save();
     const t = TABS.find(x => x.id === id), list = MODULES.filter(m => m.tab === id).map(card).join("");
     $("#tabname").textContent = t.name; $("#tabtext").textContent = t.text;
     preview = null; inner.scrollTop = 0;
     if (id === "ui") inner.innerHTML = `<div class="cards">${list}</div>`;
     else if (id === "cosmetics") {
-      inner.innerHTML = `<div class="wear"><div class="cards">${list}<p>Press F5 in the game to see yourself<br>Only you can see your cosmetics</p></div><div class="preview" style="--n:3"><canvas aria-label="Your player with the cosmetics you turned on"></canvas></div></div>`;
-      preview = Cat3D(inner.querySelector("canvas"), {y: 4.5, zoom: 47});
+      inner.innerHTML = `<div class="wear"><div class="cards">${list}<button class="card key" id="setkey" style="--n:4"><span><b>Pick up the cat</b><small>Click to change the key</small></span><kbd></kbd></button><p>Press F5 in the game to see yourself<br>Only you can see your cosmetics</p></div><div class="preview" style="--n:3"><canvas aria-label="Your player with the cosmetics you turned on"></canvas></div></div>`;
+      preview = Cat3D(inner.querySelector("canvas"), {y: 4.5, zoom: 47}); preview.life.held = carried; paintKey();
     } else {
       inner.innerHTML = `<div class="later"><div class="lights"><i></i><i></i><i></i></div><span class="tile pulse">${icon("sparkle")}</span><h3 class="wave">Coming soon</h3><p>New visuals are on the way</p><span class="dots"><i></i><i></i><i></i></span></div>`;
       wave(inner.querySelector(".wave"));
@@ -44,6 +44,13 @@
     slideTabs(); counts();
   }
   const CATS = ["cat", "jake"];
+  // The key that picks the cat up
+  let carried = false, asking = false;
+  const keyName = code => ({Space: "Space", ShiftLeft: "Left Shift", ControlLeft: "Left Ctrl", ControlRight: "Right Ctrl", AltLeft: "Left Alt", AltRight: "Right Alt"})[code] || code.replace(/^(Key|Digit|Arrow)/, "").replace(/^Numpad/, "Num ").replace(/([a-z])([A-Z])/g, "$1 $2");
+  const paintKey = () => {
+    const b = $("#setkey"); $("#catkey").textContent = keyName(state.key);
+    if (b) { b.classList.toggle("asking", asking); b.querySelector("kbd").textContent = asking ? "..." : keyName(state.key); b.querySelector("small").textContent = asking ? "Press a key, or Esc to cancel" : "Click to change the key"; }
+  };
   function toggle(id, on = !isOn(id)) {
     if (on && CATS.includes(id)) for (const other of CATS) if (other !== id && isOn(other)) toggle(other, false); // there is room for one cat
     state.on = state.on.filter(x => x !== id);
@@ -53,7 +60,7 @@
     counts(); widgets(); save();
   }
   tabs.onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.tab !== state.tab) openTab(b.dataset.tab); };
-  inner.onclick = e => { const b = e.target.closest("[data-module]"); if (b) toggle(b.dataset.module); };
+  inner.onclick = e => { if (e.target.closest("#setkey")) { asking = !asking; paintKey(); return; } const b = e.target.closest("[data-module]"); if (b) toggle(b.dataset.module); };
   const spot = document.createElement("i"); spot.className = "spot";
   inner.addEventListener("pointermove", e => { if (spot.parentNode !== inner) inner.append(spot); const b = inner.getBoundingClientRect(); spot.style.transform = `translate(${e.clientX - b.left}px,${e.clientY - b.top + inner.scrollTop}px)`; });
 
@@ -98,6 +105,12 @@
   stage.onpointerenter = () => { hover = true; }; stage.onpointerleave = () => { hover = looks = false; you.mx = you.my = 0; };
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   addEventListener("keydown", e => {
+    if (asking) { // Right Shift already opens the menu
+      if (e.code === "ShiftRight") return;
+      if (e.code && e.code !== "Escape") { state.key = e.code; save(); }
+      asking = false; paintKey(); e.preventDefault(); return;
+    }
+    if (e.code === state.key && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing()) { if (seen) { carried = !carried; if (preview) preview.life.held = carried; } dispatchEvent(new Event("catkey")); }
     if (e.code === "ShiftRight" && seen && !typing() && !e.repeat) { show(stage.classList.contains("menu") ? "" : "menu"); return; }
     if (e.code === "Escape" && stage.classList.contains("editing")) show("menu");
     if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
@@ -274,6 +287,6 @@
   fitted.observe(stage);
   // The world is made right after the page is ready, before you scroll to it.
   setTimeout(() => { world = BlockWorld($("#world")); start(); }, 700);
-  paintMode(); widgets(); show("menu"); openTab(state.tab);
+  paintKey(); paintMode(); widgets(); show("menu"); openTab(state.tab);
   document.fonts.ready.then(slideTabs);
 }
