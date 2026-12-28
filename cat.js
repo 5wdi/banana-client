@@ -61,19 +61,18 @@ r("#ffd23f", 0, 0, 64, 64);
     const widths = [3.4, 2.8, 2, 1], ear = [...widths.map((w, i) => [0, 40, -w / 2, -.85 * (i + 1), 0, w, .85, 1]), ...widths.slice(0, 3).map((w, i) => [0, 48, -(w - 1.2) / 2, -.85 * (i + 1), -.12, w - 1.2, .85, .2])];
     all.ears = add(all.head, part([], 0, -8.42)); all.earL = add(all.ears, part(ear)); all.earR = add(all.ears, part(ear));
 
-    // Two cats with the same moves: Bananas, and Jakes Cat with a bigger head, bigger eyes and whiskers
-    const cat = jake => {
-      const m = {root: add(root, part())}, body = m.body = add(m.root, part([jake ? [0, 0, -2, -2, -3, 4, 4, 6] : [0, 0, -2, -2, -3.5, 4, 4, 7]]));
-      const head = m.head = add(body, part(jake ? [[0, 12, -3, -3, -4, 6, 4.5, 4.5], [24, 0, -1, 0, -4.5, 2, 1.5, .5], [42, 0, -3.5, -.2, -2.8, .5, 1.5, 1], [42, 0, 3, -.2, -2.8, .5, 1.5, 1],
-        ...[-4.3, 2.8].flatMap(x => [.35, .95].map(y => [50, 0, x, y, -3.7, 1.5, .12, .12]))] : [[0, 12, -2.5, -2.5, -3.5, 5, 4, 4], [24, 0, -1.5, -.4, -4.1, 3, 1.9, 1]]));
-      m.eyes = add(head, jake ? part([[32, 3, -2.5, -1, -4.15, 1.5, 2, .5], [32, 3, 1, -1, -4.15, 1.5, 2, .5]], 0, -.5) : part([[24, 8, -1.9, -.5, -3.6, 1, 1, .3], [24, 8, .9, -.5, -3.6, 1, 1, .3]], 0, -.7));
-      const small = jake ? [[24, 3, -1, -1, 0, 2, 1, 1], [24, 6, -.5, -2, 0, 1, 1, 1]] : [[24, 4, -.9, -1, 0, 1.8, 1, 1], [24, 4, -.5, -1.8, 0, 1, .8, 1]], ear = jake ? [1.9, -2.9, -2.4] : [1.5, -2.4, -2];
-      m.earL = add(head, part(small, ...ear)); m.earR = add(head, part(small, -ear[0], ear[1], ear[2]));
-      m.legs = [0, 1, 2, 3].map(() => add(body, part([jake ? [34, 8, -.75, 0, -.75, 1.5, 3.5, 1.5] : [34, 0, -.6, 0, -.6, 1.2, 3.4, 1.2]])));
-      m.tail = add(body, part([[24, 14, -.5, -.5, 0, 1, 1, 3]], 0, -1, jake ? 2.8 : 3.3)); m.tip = add(m.tail, part([jake ? [34, 14, -.5, -.5, 0, 1, 1, 3] : [36, 14, -.45, -.45, 0, .9, .9, 2.6]], 0, 0, 2.8));
-      m.jake = jake; return m;
+    // Two cats with the same boxes and moves, painted in other colors: Bananas and Jakes Cat
+    const cat = () => {
+      const m = {root: add(root, part())}, body = m.body = add(m.root, part([[0, 0, -2, -2, -3.5, 4, 4, 7]]));
+      const head = m.head = add(body, part([[0, 12, -2.5, -2.5, -3.5, 5, 4, 4], [24, 0, -1.5, -.4, -4.1, 3, 1.9, 1]]));
+      m.eyes = add(head, part([[24, 8, -1.9, -.5, -3.6, 1, 1, .5], [27, 8, .9, -.5, -3.6, 1, 1, .5]], 0, -.7));
+      const small = [[24, 4, -.9, -1, 0, 1.8, 1, 1], [24, 4, -.5, -1.8, 0, 1, .8, 1]];
+      m.earL = add(head, part(small, 1.5, -2.4, -2)); m.earR = add(head, part(small, -1.5, -2.4, -2));
+      m.legs = [0, 1, 2, 3].map(() => add(body, part([[34, 0, -.6, 0, -.6, 1.2, 3.4, 1.2]])));
+      m.tail = add(body, part([[24, 14, -.5, -.5, 0, 1, 1, 3]], 0, -1, 3.3)); m.tip = add(m.tail, part([[36, 14, -.45, -.45, 0, .9, .9, 2.6]], 0, 0, 2.8));
+      return m;
     };
-    all.cats = {cat: cat(false), jake: cat(true)};
+    all.cats = {cat: cat(), jake: cat()};
     return all;
   }
 
@@ -116,15 +115,15 @@ r("#ffd23f", 0, 0, 64, 64);
     const back = 1 - abs(roll - PI) / PI, playing = back * back, breathe = sin(clock * 2.4);
     c.body.pos = [sin(roll) * .8, -mix(3.4, 2 * (abs(cos(roll)) + abs(sin(roll))), lying), .9];
     c.body.rot = [mix(-.5, 0, lying), 0, roll + playing * .12 * sin(clock * 3.1)]; c.body.size = [1 + .015 * breathe, 1 + .02 * breathe, 1];
-    c.head.pos = [0, mix(-1.1, c.jake ? 1.5 : .7, back), c.jake ? -2.5 : -3];
+    c.head.pos = [0, mix(-1.1, .7, back), -3];
     c.head.rot = [mix(mix(.5, .12, lying), -.25, back) + .05 * breathe, (sin(clock * .7) + sin(clock * 1.13)) * .3 * (1 - lying) + playing * .3 * sin(clock * 1.9), .12 * sin(clock * .9) + playing * .2 * sin(clock * 1.4)];
     c.head.rot[0] += ARMS.nod * arms; c.head.rot[1] = mix(c.head.rot[1], ARMS.look + .18 * sin(clock * .8), arms);
     c.head.rot[2] += l.side * .16 * shoulder * (.5 + .5 * sin(clock * .5));
-    c.eyes.size[1] = clock % 3.7 < .13 || clock % 5.3 < .1 ? .12 : c.jake ? mix(mix(1, .9, lying), .1, back) : mix(mix(1, .5, lying), .25, back);
+    c.eyes.size[1] = clock % 3.7 < .13 || clock % 5.3 < .1 ? .12 : mix(mix(1, .5, lying), .25, back);
     c.earL.rot[2] = .12 + .4 * twitch(clock, 3.1, 1); c.earR.rot[2] = -.12 - .4 * twitch(clock, 4.7, 0);
     c.legs.forEach((leg, i) => {
       const front = i < 2, right = i % 2 ? -1 : 1;
-      leg.pos = [1.35 * right, 1.4, front ? (c.jake ? -2.2 : -2.6) : c.jake ? 1.8 : 2.2];
+      leg.pos = [1.35 * right, 1.4, front ? -2.6 : 2.2];
       leg.rot = [mix(mix(front ? .5 : -1.05, -1.5, lying), (front ? -.35 : .3) + .45 * sin(clock * 5.2 + i * 1.7), back), 0, -.25 * back * right];
     });
     c.tail.rot = [mix(mix(.35, .1, lying), -.1, back), .45 * sin(clock * 2.2), 0]; c.tip.rot = [mix(.55, .1, lying), .6 * sin(clock * 2.2 - .9), 0];
