@@ -2,10 +2,13 @@
 
 # Banana Client
 
-A free Fabric mod for Minecraft 1.21.11 and 26.3.
+A free Fabric mod for Minecraft 1.21.10, 1.21.11, 26.2 and 26.3.
 
 - **Banana Client** is the mod menu on Right Shift: keystrokes, FPS, ping, compass and more on your screen, and an editor to move and resize them and Minecraft's own HUD. There is also a Banana Hotbar, Zoom, Hand FOV, Free Look, Chat Tweaks and Banana Blur (motion blur). Right click a mod for its key and settings.
 - **Bananas, Jakes Cat and 5wdis Cat** ride on your head or shoulder, or lie in your arms (press U). Press H or right click one to pet it, press J to sit it down on the block you look at or call it back, and give it Christmas lights in its settings.
+- **45 pets** that follow you, from a sniffer to an axolotl, up to half as tall as you.
+- **Take the L** (press B), totem pops, kill effects, a Tab list that slides down and a banana next to your name.
+- **Friends, giveaways and seeing each other's cats and pets** are built in and turn on when the online server in `server` opens. The menu asks you once before it goes online, and it never reads your login token.
 
 ![The Banana Client menu](website/img/menu.jpg)
 
@@ -17,9 +20,12 @@ You get the files in our Discord: https://discord.gg/bananaclient
 2. Open #download and pick your Minecraft version.
 3. Put the file in your `mods` folder. You need the [Fabric Loader](https://fabricmc.net/use). Delete any older Banana Client or Banana OS file:
 
-| Minecraft 1.21.11 | Minecraft 26.3 |
+| Minecraft | File |
 |---|---|
-| `banana-client-mc1.21.11-1.11.0.jar` | `banana-client-mc26.3-1.11.0.jar` |
+| 1.21.10 | `banana-client-mc1.21.10-2.0.0.jar` |
+| 1.21.11 | `banana-client-mc1.21.11-2.0.0.jar` |
+| 26.2 | `banana-client-mc26.2-2.0.0.jar` |
+| 26.3 | `banana-client-mc26.3-2.0.0.jar` |
 
 Versions before 1.11 also came as Banana OS, which turned the title screen into a PC. That part is gone; its code is still in the history, under the tag `with-banana-os`.
 
@@ -27,19 +33,22 @@ Versions before 1.11 also came as Banana OS, which turned the title screen into 
 
 | Folder | What it is |
 |---|---|
+| `mod-1.21.10` | The mod for Minecraft 1.21.10 |
 | `mod-1.21.11` | The mod for Minecraft 1.21.11 |
+| `mod-26.2` | The mod for Minecraft 26.2 |
 | `mod-26.3` | The mod for Minecraft 26.3 |
+| `server` | The online server, for Cloudflare. Its README says how to start it |
 | `website` | The website, plain HTML, CSS and JavaScript. Open `index.html` to run it |
 
 ## Build it yourself
 
-You need a Java 25 JDK. In `mod-1.21.11` or `mod-26.3`, run:
+You need a Java 25 JDK. In the folder for your version, like `mod-26.3`, run:
 
 ```
 gradlew.bat build
 ```
 
-(`./gradlew build` on Mac and Linux.) The file lands in `build/libs`. The 1.11.0 downloads were built from this code. If you build them yourself, every file inside is the same.
+(`./gradlew build` on Mac and Linux.) The file lands in `build/libs`. The 2.0.0 downloads were built from this code. If you build them yourself, every file inside is the same.
 
 ## License
 
