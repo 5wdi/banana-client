@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Banana Client</title>
-<meta name="claude:search" content="Website for Banana Client and Banana OS, a Minecraft mod menu. Visitors can use a working copy of the in-game menu over a 3D block world they can walk through, pet or pick up a cat that lives on a player's head, and check a mod file for signs of a RAT or token logger in their browser. A giant banana made of blocks breaks apart and builds new shapes while scrolling.">
+<meta name="claude:search" content="Website for Banana Client, a Minecraft mod menu. Visitors can use a working copy of the in-game menu over a 3D block world they can walk through, pet or pick up a cat that lives on a player's head, and check a mod file for signs of a RAT or token logger in their browser. A giant banana made of blocks breaks apart and builds new shapes while scrolling.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Banana Client is a free Minecraft mod menu for 1.21.11 and 26.3. Try the menu right here and check the file yourself.">
 <link rel="icon" href="img/banana.png">
@@ -17,7 +17,7 @@
   <a class="brand" href="#home"><img src="img/banana.png" alt="" width="34" height="34"><b>Banana Client</b></a>
   <nav id="nav" aria-label="Sections">
     <span class="pill" aria-hidden="true"></span>
-    <a href="#home">Home</a><a href="#try">Try it</a><a href="#cat">Cat</a><a href="#pc">The PC</a><a href="#safe">Not a RAT</a><a href="#download">Download</a>
+    <a href="#home">Home</a><a href="#try">Try it</a><a href="#cat">Cat</a><a href="#safe">Not a RAT</a><a href="#download">Download</a>
   </nav>
 </header>
 
@@ -43,7 +43,7 @@
     <div id="client" role="group" aria-label="Banana Client menu">
       <div class="lights in" aria-hidden="true"><i></i><i></i></div>
       <aside>
-        <div class="title"><img src="img/banana.png" alt="" width="42" height="42"><span><b>Banana Client</b><small>Version 1.10.0</small></span></div>
+        <div class="title"><img src="img/banana.png" alt="" width="42" height="42"><span><b>Banana Client</b><small>Version 1.11.0</small></span></div>
         <div class="tabs" id="tabs"><span class="pill" aria-hidden="true"></span></div>
         <div class="me"><canvas id="face" width="8" height="8" aria-hidden="true"></canvas><span><b>You</b><small>Online</small></span></div>
       </aside>
@@ -80,13 +80,6 @@
   <div class="booth"><canvas id="bigcat" aria-label="A blocky player in a banana hoodie with a cat on their head"></canvas></div>
 </section>
 
-<section id="pc" class="wide">
-  <h2 class="wave">Your title screen is a PC now</h2>
-  <p class="lead">Banana OS starts Minecraft up like a computer, with a lock screen, a desktop, a Start menu for your worlds and windows you can drag. The mod menu is included.</p>
-  <div data-tilt="42"><div class="monitor"><div id="screen"></div></div></div>
-  <div class="thumbs" id="thumbs"></div>
-</section>
-
 <section id="safe">
   <div class="top">
     <div>
@@ -109,16 +102,15 @@
   </div>
   <div class="facts" id="facts"></div>
   <div class="glass source"><div><b>It's open source</b><p>All the code for the mod and this website is public. Read it, or build the mod yourself.</p></div><a class="btn" href="https://github.com/5wdi/banana-client" target="_blank" rel="noopener">See the code on GitHub</a></div>
-  <details><summary>Fingerprints of the real 1.10.0 files</summary><div id="hashes"></div></details>
+  <details><summary>Fingerprints of the real 1.11.0 files</summary><div id="hashes"></div></details>
   <p class="tips">Want a second opinion? Upload the file to <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>, which runs it through many antivirus programs. This page only vouches for our own files. If somebody sends you a Banana Client in a DM and the check says it isn't ours, delete it.</p>
 </section>
 
 <section id="download">
   <div class="top">
-    <div><h2 class="wave">Get it. It's free.</h2><p class="lead">Pick what you want and your Minecraft version.</p></div>
+    <div><h2 class="wave">Get it. It's free.</h2><p class="lead">Pick your Minecraft version.</p></div>
     <div class="space small" data-cubes="arrow" aria-hidden="true"></div>
   </div>
-  <div class="choices" id="kinds" role="group" aria-label="What to download"></div>
   <div class="get">
     <div class="pick">
       <span class="seg" id="versions"><span class="pill" aria-hidden="true"></span><button data-mc="1.21.11">1.21.11</button><button data-mc="26.3">26.3</button></span>
@@ -128,7 +120,7 @@
     <ol>
       <li>Join our Discord and put on our <b>BANA</b> tag. You need it to download.</li>
       <li>Install the newest <a href="https://fabricmc.net/use" target="_blank" rel="noopener">Fabric Loader</a>.</li>
-      <li>Put the file in your <b>mods</b> folder. You only need one of the two, so delete any older Banana file.</li>
+      <li>Put the file in your <b>mods</b> folder. Delete any older Banana Client or Banana OS file.</li>
       <li>Start Minecraft and press <b>Right Shift</b> in a world.</li>
     </ol>
   </div>
@@ -136,15 +128,16 @@
 
 <section class="soon">
   <div class="space" data-cubes="star" aria-hidden="true"></div>
-  <h2 class="wave">New in 1.10.0</h2>
-  <p class="lead">New cat: 5wdis Cat, a brown tabby with black stripes, made from photos of the real one.</p>
+  <h2 class="wave">New in 1.11.0</h2>
+  <p class="lead">Banana Client is one mod now, just the menu on Right Shift. The Banana OS PC menu is gone, so Minecraft has its normal title screen again.</p>
+  <p class="lead">New in 1.10.0: 5wdis Cat, a brown tabby with black stripes, made from photos of the real one.</p>
   <p class="lead">New in 1.9.0: Minecraft-shaped cats you can pet and sit down, Christmas lights, Free Look, Chat Tweaks and Banana Blur. News comes to our Discord first.</p>
   <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
   <p class="row"><a class="btn big" href="https://discord.gg/bananaclient" target="_blank" rel="noopener">Join the Discord</a></p>
 </section>
 </main>
 
-<footer class="end"><img src="img/banana.png" alt="" width="26" height="26"><span>Banana Client and Banana OS, made by 5wdi. Not made by or connected to Mojang or Microsoft.</span><a href="https://github.com/5wdi/banana-client" target="_blank" rel="noopener">GitHub</a><a href="https://discord.gg/bananaclient" target="_blank" rel="noopener">discord.gg/bananaclient</a></footer>
+<footer class="end"><img src="img/banana.png" alt="" width="26" height="26"><span>Banana Client, made by 5wdi. Not made by or connected to Mojang or Microsoft.</span><a href="https://github.com/5wdi/banana-client" target="_blank" rel="noopener">GitHub</a><a href="https://discord.gg/bananaclient" target="_blank" rel="noopener">discord.gg/bananaclient</a></footer>
 
 <script src="cat-texture.js"></script>
 <script src="banana-blocks.js"></script>
