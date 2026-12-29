@@ -13,14 +13,16 @@ A free Fabric mod for Minecraft 1.21.11 and 26.3.
 
 ## Download
 
-The files for version 1.7.1 are in [website/files](website/files). You need the [Fabric Loader](https://fabricmc.net/use). Put **one** of the two files for your Minecraft version in your `mods` folder:
+You get the files in our Discord: https://discord.gg/bananaclient
+
+1. Join and put on our **BANA** server tag. You must have it on to download.
+2. Open #download and pick what you want and your Minecraft version.
+3. Put the file in your `mods` folder. You need the [Fabric Loader](https://fabricmc.net/use), and only **one** of the two files for your Minecraft version:
 
 | | Minecraft 1.21.11 | Minecraft 26.3 |
 |---|---|---|
 | Banana OS + mod menu | `banana-os-mc1.21.11-1.7.1.jar` | `banana-os-mc26.3-1.7.1.jar` |
 | Just the mod menu | `banana-client-mc1.21.11-1.7.1.jar` | `banana-client-mc26.3-1.7.1.jar` |
-
-Questions? Join the Discord: https://discord.gg/bananaos
 
 ## What's in here
 
