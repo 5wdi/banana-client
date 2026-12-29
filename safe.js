@@ -1,6 +1,6 @@
 // The pictures of the PC, the file check and the download picker.
 {
-  const VERSION = "1.7.1", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaos";
+  const VERSION = "1.7.1", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
   const KINDS = {
     os: {name: "Banana OS + mod menu", text: "Minecraft's title screen turns into a PC with a desktop and a Start menu. The whole mod menu is included."},
     client: {name: "Just the mod menu", text: "Only the Right Shift menu: 13 UI modules, cosmetics and Edit UI. Your title screen stays normal."}};
@@ -130,7 +130,7 @@
     slide($("#versions"), $(`#versions [data-mc="${mc}"]`));
     const f = NOW.find(r => r[0] === kind && r[1] === mc), name = `banana-${kind}-mc${mc}-${VERSION}.jar`, a = $("#get");
     if (FILES) { a.href = FILES + name; a.download = name; a.textContent = `Download for ${mc}`; $("#getinfo").textContent = `${name}, ${(f[3] / 1048576).toFixed(1)} MB`; }
-    else { a.href = DISCORD; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Get it in our Discord"; $("#getinfo").textContent = `Open #download and pick ${KINDS[kind].name}, then ${mc}. Version ${VERSION}.`; }
+    else { a.href = DISCORD; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Get it in our Discord"; $("#getinfo").textContent = `Put on our BANA tag, open #download and pick ${KINDS[kind].name}, then ${mc}. Version ${VERSION}.`; }
   };
   $("#kinds").onclick = e => { const b = e.target.closest("[data-kind]"); if (b) { kind = b.dataset.kind; paint(); } };
   $("#versions").onclick = e => { const b = e.target.closest("[data-mc]"); if (b) { mc = b.dataset.mc; paint(); } };
