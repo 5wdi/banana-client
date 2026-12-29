@@ -7,7 +7,6 @@ import com.bananaos.client.Compat;
 import com.bananaos.client.Module;
 import com.bananaos.client.Modules;
 import com.bananaos.screen.BananaClientScreen;
-import com.bananaos.screen.DesktopScreen;
 import com.bananaos.screen.HudEditorScreen;
 import com.bananaos.screen.PcScreen;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -27,7 +26,7 @@ import net.minecraft.util.Util;
 
 /**
  * Plays with the HUD, the hands, the zoom and the mod menu in a new world and takes screenshots. Set the environment
- * variable BANANA_TEST to "hud" to run only this, to "cats" for only its newest parts, or to "menu" to leave it out.
+ * variable BANANA_TEST to "cats" to run only its newest parts.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class HudTest implements FabricClientGameTest {
@@ -103,8 +102,8 @@ public class HudTest implements FabricClientGameTest {
 			ClientSettings.save();
 			ClientSettings.flush();
 		});
-		// The test tool insists on ending at the vanilla title screen, which the mod never lets through setScreen.
-		context.runOnClient(HudTest::rawTitle);
+		// The test tool insists on ending at the title screen.
+		context.setScreen(TitleScreen::new);
 		if (!this.problems.isEmpty()) {
 			System.out.println("HUDTEST problems " + this.problems);
 			throw new AssertionError(String.join("; ", this.problems));
@@ -606,9 +605,8 @@ public class HudTest implements FabricClientGameTest {
 			mc.options.guiScale().set(3);
 			resize(mc);
 		});
-		context.setScreen(() -> new DesktopScreen());
+		context.setScreen(() -> new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new net.minecraft.client.gui.screens.TitleScreen()));
 		context.waitTicks(10);
-		this.click(context, "task.singleplayer");
 		// With worlds from before the list comes first.
 		context.waitFor(mc -> named("SelectWorldScreen") || named("CreateWorldScreen"), 1200);
 		if (context.computeOnClient(mc -> named("SelectWorldScreen"))) {
@@ -757,16 +755,6 @@ public class HudTest implements FabricClientGameTest {
 			var field = net.minecraft.client.gui.Gui.class.getDeclaredField("clientLevelTeardownInProgress");
 			field.setAccessible(true);
 			return field.getBoolean(mc.gui);
-		} catch (ReflectiveOperationException e) {
-			throw new AssertionError(e);
-		}
-	}
-
-	static void rawTitle(Minecraft mc) {
-		try {
-			var field = net.minecraft.client.gui.Gui.class.getDeclaredField("screen");
-			field.setAccessible(true);
-			field.set(mc.gui, new TitleScreen());
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
