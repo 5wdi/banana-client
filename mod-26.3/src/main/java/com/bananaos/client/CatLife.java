@@ -259,6 +259,16 @@ public final class CatLife {
 		return from == place || to == place;
 	}
 
+	/** Where it is or goes to, for {@link Looks}. */
+	static String placeName() {
+		return to.name();
+	}
+
+	/** Where it sits in the world and the way it faces, or null while it is with you. */
+	static double @Nullable [] shownSpot() {
+		return to == Place.GROUND ? new double[] {spot.x, spot.y, spot.z, facing} : null;
+	}
+
 	static int side() {
 		return side;
 	}

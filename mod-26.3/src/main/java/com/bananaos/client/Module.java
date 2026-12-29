@@ -9,7 +9,8 @@ import org.jspecify.annotations.Nullable;
 /** One entry of the Banana Client menu that can be turned on and off. */
 public class Module {
 	public enum Tab {
-		UI("UI", "layout", "Things you see while you play"), COSMETICS("Cosmetics", "cat", "Dress up your player"), VISUALS("Visuals", "sparkle", "New looks for your game");
+		UI("UI", "layout", "Things you see while you play"), VISUALS("Visuals", "sparkle", "New looks for your game"), COSMETICS("Cosmetics", "cat", "Dress up your player"), CAPES("Capes", "flag", "Pick a cape for your back"), EMOTES("Emotes", "music", "Moves for your player"),
+		PETS("Pets", "paw", "A small friend that follows you"), FRIENDS("Friends", "people", "See who is online"), GIVEAWAYS("Giveaways", "gift", "Win something, for free");
 
 		public final Component title;
 		public final String symbol;
@@ -31,6 +32,8 @@ public class Module {
 	public final List<Option> options = new ArrayList<>();
 	/** The key that turns it on and off, or 0 for none. */
 	public int key;
+	/** Whether it is on for everyone who never turned it off. */
+	public boolean startsOn;
 	/** Whether it only does something while its key is held down. */
 	public boolean holdsKey;
 	boolean on;
