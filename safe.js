@@ -1,15 +1,11 @@
-// The pictures of the PC, the file check and the download picker.
+// The file check and the download picker.
 {
-  const VERSION = "1.10.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
-  const KINDS = {
-    os: {name: "Banana OS + mod menu", text: "Minecraft's title screen turns into a PC with a desktop and a Start menu. The whole mod menu is included."},
-    client: {name: "Just the mod menu", text: "Only the Right Shift menu: 14 UI modules, 5 visuals, cosmetics and Edit UI. Your title screen stays normal."}};
+  const VERSION = "1.11.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
   // Update these when a new version comes out: SHA-256 of each file.
-  const NOW = [
-    ["os", "1.21.11", "2d2df92db8285707d9f57c6034eaaa719bad02d19aeea8fbd48d4f37576968cc", 1130272], ["os", "26.3", "2ef58834059e70ed85524495dacbd231f7ee78cbc04c18aaf4cd25191e503c8c", 1156909],
-    ["client", "1.21.11", "bb7218dbaa5de97929d4b4bb67223f73b465592d1d8539d1e6a06438fe7b3f41", 595981], ["client", "26.3", "b4b9cd8a3fa27aa7b65a222fb39cfcd472b864df230fe6a952b71ef1bdfb6fd3", 621929]];
+  const NOW = [["1.21.11", "9f324efec60818c4001fcdb8781453c6640cb22933aa6d4de2c2a9cb93179102", 596675], ["26.3", "be43cff97d1ef3fc663b43d503e4344ad49ef295d13d76edacbe17acc3048c35", 622656]];
   const OLD = {
-    "e8ded285fb63043f57c4ab365f704bb07358837364e882627634eaac8a0c0d8b": "1.9.0 for 1.21.11", "23c4b09f50440290460a3fbb6295966d1a05d6af33569395e941adff5a785e8a": "1.9.0 for 26.3", "134e8b0034df4e47139f28a3ca7afdb09a3ce7b04727080f1961a7d7b08e16c9": "1.9.0 for 1.21.11", "05ce01b490deb35dc52524c3650405c9b0d0283cec98376f6febbbdf9a803e5b": "1.9.0 for 26.3",
+    "2d2df92db8285707d9f57c6034eaaa719bad02d19aeea8fbd48d4f37576968cc": "1.10.0 for 1.21.11", "2ef58834059e70ed85524495dacbd231f7ee78cbc04c18aaf4cd25191e503c8c": "1.10.0 for 26.3", "bb7218dbaa5de97929d4b4bb67223f73b465592d1d8539d1e6a06438fe7b3f41": "1.10.0 for 1.21.11, just the menu", "b4b9cd8a3fa27aa7b65a222fb39cfcd472b864df230fe6a952b71ef1bdfb6fd3": "1.10.0 for 26.3, just the menu",
+    "e8ded285fb63043f57c4ab365f704bb07358837364e882627634eaac8a0c0d8b": "1.9.0 for 1.21.11", "23c4b09f50440290460a3fbb6295966d1a05d6af33569395e941adff5a785e8a": "1.9.0 for 26.3", "134e8b0034df4e47139f28a3ca7afdb09a3ce7b04727080f1961a7d7b08e16c9": "1.9.0 for 1.21.11, just the menu", "05ce01b490deb35dc52524c3650405c9b0d0283cec98376f6febbbdf9a803e5b": "1.9.0 for 26.3, just the menu",
     "17b1b31ad723a793f525532d2604b6c05afd8c6931f740118cb6c73c66d198be": "1.8.0 for 1.21.11", "5a271c2d6556578512b6ca5f97f8aff0d03e0ef079638ff3344d12af4d995160": "1.8.0 for 26.3", "fd25fdf2e996807d0920382f69bad91ce9b521c00a2b2b1b3e3bdcd21f8c913a": "1.8.0 for 1.21.11, just the menu", "d25b3b44b4e21fd5bdab446829bb4dea38ecaf760b92df236475d392e24058d8": "1.8.0 for 26.3, just the menu",
     "cf8ec76d593715b7d651686a84957db64cc43f004752ea2f597fa777ffe03c60": "1.7.1 for 1.21.11", "2fdebe1bd34c47afa9af45e33237e3aa841c459b90f2d6ff41778475f623bf3d": "1.7.1 for 26.3", "7c1c12374b7467c7ce88f3ef607e1ae68d1e745bc9c58304db35b08e6578cebd": "1.7.1 for 1.21.11, just the menu", "f8a3f922519d4ee2d648c9110c9f297fb3fc74e9cad8277580d9c970f552beb2": "1.7.1 for 26.3, just the menu",
     "c21af06f293ed4d1636f5b9c79ba9b7e4d60e575fa9d4d050aa93ecd3224f57b": "1.7.0 for 1.21.11", "55335fa4c2f129764f9d1d1ddd7541fb41b23569f2c112cb7d5886fac173486a": "1.7.0 for 26.3", "0373bd413befd7d2af7ba4a3428d8e3b20d417fe18c5b06c060577afecf0b0e7": "1.7.0 for 1.21.11, just the menu", "d95ebd689ec6cb41720d116b47a3d6719a63f74e415d79b148162cba697eed4d": "1.7.0 for 26.3, just the menu",
@@ -19,26 +15,14 @@
     "0e137f9248c3f5de37f3d83f7ced169adb8527b3b5eced6f15741ea082d9bfaa": "1.2.1 for 1.21.11", "b33fdd845eeaf63305022c273112828f600dbd7534f932789a62a599aefe9d5f": "1.3.0 for 1.21.11", "ad76f919777b4f200ca70a4cfc7a656b03f8a74ba002cd92673a0a7ae76da9e4": "1.4.0 for 1.21.11", "2269f4f63d75f2dfc456b9f7e919ed8c4b10c575077b14ca3cda2648640bcabb": "1.4.1 for 1.21.11",
     "e36f719a27f08bd7bd71d53c867a3fbfb4ff0599fff61abb67609e2fc06c0942": "1.2.1 for 26.3", "99dedff795b668f6cf88937a1ab84972b4d81d2df84e97024d0d0471a3301393": "1.3.0 for 26.3", "4cdbd5140a8e22344db5140bf96eaaaf208bb36c7ae8be02e5644f50a4e9e141": "1.4.0 for 26.3", "712e2319c215400d671fb3637f5b3caccbe71167d6b7e3d474bc3e54af66b70a": "1.4.1 for 26.3"};
 
-  // --- the PC ---
-  const SHOTS = [["boot", "Starting up"], ["lock-screen", "Lock screen"], ["sign-in", "Sign in"], ["desktop", "Desktop"], ["start-menu", "Start menu"], ["settings", "Settings"], ["quick-settings", "Quick settings"], ["create-world", "Making a world"]];
-  const thumbs = $("#thumbs"), layers = SHOTS.map(([f, n], i) => { const img = new Image(); img.src = `img/${f}.jpg`; img.alt = "Banana OS: " + n; img.width = 1280; img.height = 720; $("#screen").append(img); return img; });
-  thumbs.innerHTML = SHOTS.map(([f, n], i) => `<button data-i="${i}"><img src="img/${f}.jpg" alt="" width="160" height="90" loading="lazy"><span>${n}</span></button>`).join("");
-  let shot = 3, near = false, touched = false;
-  const showShot = i => { shot = i; layers.forEach((l, k) => { l.classList.toggle("on", k === i); l.ariaHidden = k !== i; }); [...thumbs.children].forEach((b, k) => { b.classList.toggle("on", k === i); b.ariaPressed = k === i; }); };
-  showShot(shot);
-  thumbs.onclick = e => { const b = e.target.closest("button"); if (b) { touched = true; showShot(+b.dataset.i); } };
-  // It starts up by itself when you get there, until you pick a picture.
-  new IntersectionObserver(([e]) => { if (e.isIntersecting && !near && !touched && !calm) showShot(0); near = e.isIntersecting; }, {threshold: .35}).observe($("#screen"));
-  if (!calm) setInterval(() => { if (near && !touched && !document.hidden) showShot((shot + 1) % SHOTS.length); }, 2600);
-
   // --- what the mod does ---
   $("#facts").innerHTML = [
-    ["wifi", "It never goes online", "There's no internet code in it, so it has no way to send anything. The PC version has one link, our Discord invite, and it only opens when you click it."],
+    ["wifi", "It never goes online", "There's no internet code in it, so it has no way to send anything."],
     ["shield", "It never touches your login", "It asks Minecraft for your name and your skin so it can show them. It never asks for the login token, which is what a RAT wants."],
     ["layout", "It saves one file", "Your menu settings go in config/bananaos-client.json. You can open it in Notepad and read it."],
     ["keyboard", "Your keys stay in the game", "Keystrokes lights up while a key is down. It doesn't save or send what you press."]
   ].map(([i, t, d]) => `<div class="glass"><span class="tile"><i class="i i-${i}"></i></span><b>${t}</b><p>${d}</p></div>`).join("");
-  $("#hashes").innerHTML = NOW.map(([k, mc, h]) => `<div><span><b>${KINDS[k].name}, ${mc}</b><code>${h}</code></span><button class="btn plain small" data-copy="${h}">Copy</button></div>`).join("");
+  $("#hashes").innerHTML = NOW.map(([mc, h]) => `<div><span><b>Banana Client for ${mc}</b><code>${h}</code></span><button class="btn plain small" data-copy="${h}">Copy</button></div>`).join("");
   $("#hashes").onclick = async e => {
     const b = e.target.closest("[data-copy]"); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
@@ -61,7 +45,7 @@
     const n = Math.min(count, 420); wall.innerHTML = Array.from({length: n}, (_, i) => `<i${bad.includes(i) ? ' class="hit"' : ""}></i>`).join("");
     $("#walltext").textContent = text;
   };
-  tiles(201, [], "Banana OS 1.10.0 for 1.21.11: all 201 code files looked at, nothing found");
+  tiles(181, [], "Banana Client 1.11.0 for 1.21.11: all 181 code files looked at, nothing found");
 
   async function unpack(bytes) { // reads a .jar, which is a zip
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = [];
@@ -96,16 +80,16 @@
 
   async function check(file) {
     if (!file) return;
-    if (file.size > 2e8) return result.replaceChildren(verdict("warn", "?", "That file is too big", "Banana files are about 1 MB."));
+    if (file.size > 2e8) return result.replaceChildren(verdict("warn", "?", "That file is too big", "Banana files are smaller than 2 MB."));
     result.replaceChildren(verdict("warn", "…", "Checking " + file.name, "Reading every file inside it."));
     try {
       const bytes = new Uint8Array(await file.arrayBuffer()), hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(b => b.toString(16).padStart(2, "0")).join("");
-      const real = NOW.find(r => r[2] === hash), old = OLD[hash], found = {bad: new Set(), classes: 0, jars: 0, hits: LOOK.map(() => new Set()), urls: new Set(), programs: new Set()};
+      const real = NOW.find(r => r[1] === hash), old = OLD[hash], found = {bad: new Set(), classes: 0, jars: 0, hits: LOOK.map(() => new Set()), urls: new Set(), programs: new Set()};
       let opened = true;
       try { await scan(bytes, found); } catch { opened = false; }
       const rows = [
-        real ? verdict("good", "✓", "This is the real file", `${KINDS[real[0]].name} ${VERSION} for Minecraft ${real[1]}. Every byte matches.`)
-          : old ? verdict("warn", "✓", "This is a real file, but an old one", `Banana OS ${old}. Get ${VERSION} below.`)
+        real ? verdict("good", "✓", "This is the real file", `Banana Client ${VERSION} for Minecraft ${real[0]}. Every byte matches.`)
+          : old ? verdict("warn", "✓", "This is a real file, but an old one", `${old.includes("just the menu") ? "Banana Client " + old.split(",")[0] : "Banana OS " + old}. Get Banana Client ${VERSION} below.`)
           : verdict("bad", "!", "This is not one of our files", "Don't put it in your mods folder if somebody told you it's Banana Client. Get the real one below.")];
       if (opened) {
         tiles(found.classes, [...found.bad], `${file.name}: ${found.classes} code file${found.classes === 1 ? "" : "s"} looked at, ${found.bad.size ? `something found in ${found.bad.size}` : "nothing found"}`);
@@ -126,19 +110,13 @@
   for (const t of ["dragover", "drop"]) addEventListener(t, e => e.preventDefault());
 
   // --- download ---
-  let kind = "os", mc = "1.21.11";
-  $("#kinds").innerHTML = Object.entries(KINDS).map(([k, v]) => `<button class="choice glass" data-kind="${k}"><span class="peek"><img src="img/${k === "os" ? "start-menu" : "menu"}.jpg" alt="" width="${k === "os" ? 1280 : 898}" height="${k === "os" ? 720 : 588}"></span><b>${v.name}</b><span>${v.text}</span></button>`).join("");
+  let mc = "1.21.11";
   const paint = () => {
-    $$(".choice").forEach(b => { b.classList.toggle("on", b.dataset.kind === kind); b.ariaPressed = b.dataset.kind === kind; });
     slide($("#versions"), $(`#versions [data-mc="${mc}"]`));
-    const f = NOW.find(r => r[0] === kind && r[1] === mc), name = `banana-${kind}-mc${mc}-${VERSION}.jar`, a = $("#get");
-    if (FILES) { a.href = FILES + name; a.download = name; a.textContent = `Download for ${mc}`; $("#getinfo").textContent = `${name}, ${(f[3] / 1048576).toFixed(1)} MB`; }
-    else { a.href = DISCORD; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Get it in our Discord"; $("#getinfo").textContent = `Put on our BANA tag, open #download and pick ${KINDS[kind].name}, then ${mc}. Version ${VERSION}.`; }
+    const f = NOW.find(r => r[0] === mc), name = `banana-client-mc${mc}-${VERSION}.jar`, a = $("#get");
+    if (FILES) { a.href = FILES + name; a.download = name; a.textContent = `Download for ${mc}`; $("#getinfo").textContent = `${name}, ${(f[2] / 1048576).toFixed(1)} MB`; }
+    else { a.href = DISCORD; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Get it in our Discord"; $("#getinfo").textContent = `Put on our BANA tag, open #download and pick Minecraft ${mc}. Version ${VERSION}.`; }
   };
-  $("#kinds").onclick = e => { const b = e.target.closest("[data-kind]"); if (b) { kind = b.dataset.kind; paint(); } };
   $("#versions").onclick = e => { const b = e.target.closest("[data-mc]"); if (b) { mc = b.dataset.mc; paint(); } };
   paint(); addEventListener("resize", paint); document.fonts.ready.then(paint);
-
-  // Unpack the pictures one by one while nothing else happens, so scrolling to them doesn't stop the page.
-  addEventListener("load", async () => { await new Promise(r => setTimeout(r, 1800)); for (const img of [...$$(".peek img"), ...layers]) { try { await img.decode(); } catch {} await new Promise(r => setTimeout(r, 60)); } });
 }
