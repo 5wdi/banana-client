@@ -49,7 +49,7 @@ function slide(row, chosen) {
 
 // A click spreads over whatever was clicked.
 document.addEventListener("pointerdown", e => {
-  const el = e.target.closest?.(".btn,.card,.choice");
+  const el = e.target.closest?.(".btn,.card");
   if (!el || calm) return;
   const box = el.getBoundingClientRect(), r = document.createElement("span"), size = box.width * 2.2;
   r.className = "ripple";
@@ -78,7 +78,7 @@ document.addEventListener("pointerdown", e => {
   look();
 }
 
-// The client and the PC tilt up from the table while you scroll to them.
+// The client tilts up from the table while you scroll to it.
 {
   const tilts = $$("[data-tilt]"), was = new Map(), go = () => {
     for (const el of tilts) {
