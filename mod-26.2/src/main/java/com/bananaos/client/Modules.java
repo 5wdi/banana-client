@@ -115,7 +115,6 @@ public final class Modules {
 
 	/** Turns modules on and off with their own keys while playing, and looks after the cat and the pet. */
 	public static void pressed(int key) {
-		Emotes.pressed(key);
 		if (key == CAT_PET.key()) {
 			if (!Pets.pet() && CatLife.hasCat()) {
 				CatLife.pet();

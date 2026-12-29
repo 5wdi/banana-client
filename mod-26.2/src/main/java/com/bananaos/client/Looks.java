@@ -16,9 +16,8 @@ import org.jspecify.annotations.Nullable;
  * @param spot x, y, z and the way it faces while the cat is on the ground, or null
  * @param petPlace where the pet is: empty while it follows, ARMS or GROUND
  * @param petSpot the same as spot, for a pet that was set down
- * @param emoteNumber goes up with every emote, so the same one can be started again
  */
-public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String pet, float petSize, String petPlace, double @Nullable [] petSpot, String emote, int emoteNumber, String totem, String kill) {
+public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String pet, float petSize, String petPlace, double @Nullable [] petSpot, String totem, String kill) {
 	/** What you are wearing yourself, right now. */
 	public static Looks mine() {
 		String cat = "";
@@ -26,7 +25,7 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 			cat = module.isOn() ? module.id : cat;
 		}
 		return new Looks(cat, Modules.CAT_LIGHTS.chosen(), Modules.CAT_TWINKLE.chosen(), Modules.CAT_EARS.isOn(), CatLife.placeName(), CatLife.shownSpot(),
-			ClientSettings.pick("pet"), Pets.size(), Pets.placeName(), Pets.shownSpot(), Emotes.current(), Emotes.number(),
+			ClientSettings.pick("pet"), Pets.size(), Pets.placeName(), Pets.shownSpot(),
 			Modules.TOTEM_POPS.isOn() ? Modules.TOTEM_EFFECT.shown().getString() : "", Modules.KILL_EFFECTS.isOn() ? Modules.KILL_EFFECT.shown().getString() : "");
 	}
 
@@ -61,8 +60,6 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 		json.addProperty("petSize", this.petSize);
 		json.addProperty("petPlace", this.petPlace);
 		spot(json, "petSpot", this.petSpot);
-		json.addProperty("emote", this.emote);
-		json.addProperty("emoteNumber", this.emoteNumber);
 		json.addProperty("totem", this.totem);
 		json.addProperty("kill", this.kill);
 		return json;
@@ -71,7 +68,7 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 	/** Reads what somebody else sent. Never trust it: everything is cut to size, and anything missing is nothing. */
 	public static Looks fromJson(JsonObject json) {
 		return new Looks(text(json, "cat"), Math.max(0, Math.min(3, whole(json, "lights"))), Math.max(0, Math.min(2, whole(json, "twinkle"))), json.has("ears") && json.get("ears").getAsBoolean(), text(json, "place"), spot(json, "spot"),
-			text(json, "pet"), json.has("petSize") && Float.isFinite(json.get("petSize").getAsFloat()) ? json.get("petSize").getAsFloat() : 1F, text(json, "petPlace"), spot(json, "petSpot"), text(json, "emote"), whole(json, "emoteNumber"), text(json, "totem"), text(json, "kill"));
+			text(json, "pet"), json.has("petSize") && Float.isFinite(json.get("petSize").getAsFloat()) ? json.get("petSize").getAsFloat() : 1F, text(json, "petPlace"), spot(json, "petSpot"), text(json, "totem"), text(json, "kill"));
 	}
 
 	private static void spot(JsonObject json, String name, double @Nullable [] spot) {

@@ -84,7 +84,6 @@ public final class Online {
 	// What the server was told last.
 	@Nullable
 	private static Looks sent;
-	private static int sentEmote;
 	private static long sentAt;
 	/** Null when it wasn't told yet since the last welcome. */
 	@Nullable
@@ -360,8 +359,7 @@ public final class Online {
 			watchAt = now + 1000;
 		}
 		ticks++;
-		boolean emote = sent == null || Emotes.number() != sentEmote;
-		if ((emote || ticks % 10 == 0) && now - sentAt >= LOOKS_PAUSE) {
+		if ((sent == null || ticks % 10 == 0) && now - sentAt >= LOOKS_PAUSE) {
 			Looks mine = Looks.mine();
 			if (!mine.equals(sent)) {
 				JsonObject message = message("looks");
@@ -370,7 +368,6 @@ public final class Online {
 				sent = mine;
 				sentAt = now;
 			}
-			sentEmote = mine.emoteNumber();
 		}
 		if (now >= watchAt) {
 			watchAt = now + WATCH_PAUSE;

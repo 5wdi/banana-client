@@ -83,7 +83,7 @@ public class BananaClientScreen extends PcScreen {
 
 	public BananaClientScreen() {
 		super(BananaOs.text("client"));
-		this.pages = Map.of(Module.Tab.EMOTES, new EmotesPage(this), Module.Tab.PETS, new PetsPage(this), Module.Tab.FRIENDS, new FriendsPage(this), Module.Tab.GIVEAWAYS, new GiveawaysPage(this));
+		this.pages = Map.of(Module.Tab.PETS, new PetsPage(this), Module.Tab.FRIENDS, new FriendsPage(this), Module.Tab.GIVEAWAYS, new GiveawaysPage(this));
 	}
 
 	private static Colors colors() {
@@ -871,13 +871,7 @@ public class BananaClientScreen extends PcScreen {
 
 	/** Whether the next key belongs to this menu, as part of a search or as a new key for something. */
 	public boolean isTyping() {
-		return this.askingKey || this.askingModuleKey || this.askingOption != null || this.searching || this.typing != null || this.askingEmotes() != null;
-	}
-
-	/** The emotes page while it waits for a new key, or null. */
-	@Nullable
-	private EmotesPage askingEmotes() {
-		return ClientSettings.tab == Module.Tab.EMOTES && this.pages.get(Module.Tab.EMOTES) instanceof EmotesPage page && page.asksKey() ? page : null;
+		return this.askingKey || this.askingModuleKey || this.askingOption != null || this.searching || this.typing != null;
 	}
 
 	private void move(float mouseX, float mouseY) {
@@ -940,11 +934,6 @@ public class BananaClientScreen extends PcScreen {
 
 	@Override
 	protected boolean onKey(KeyEvent event) {
-		EmotesPage emotes = this.askingEmotes();
-		if (emotes != null) {
-			emotes.pressed(event);
-			return true;
-		}
 		if (this.askingKey || this.askingModuleKey || this.askingOption != null) {
 			this.setAskedKey(event);
 			return true;

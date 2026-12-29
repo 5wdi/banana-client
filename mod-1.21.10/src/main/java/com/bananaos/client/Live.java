@@ -42,7 +42,6 @@ public final class Live {
 			if (playing) {
 				Pets.left();
 				OtherCats.left();
-				Emotes.left();
 				Effects.left();
 			}
 			playing = false;
@@ -68,7 +67,6 @@ public final class Live {
 		lastHurtTime = player.hurtTime;
 		CatLife.tick();
 		Pets.tick();
-		Emotes.tick();
 		Effects.tick();
 		FreeLook.tick();
 		for (Module.Hud hud : Modules.HUDS) {
