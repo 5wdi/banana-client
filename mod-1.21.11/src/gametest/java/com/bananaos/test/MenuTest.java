@@ -33,6 +33,11 @@ public class MenuTest implements FabricClientGameTest {
 	private final List<String> problems = new ArrayList<>();
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (System.getenv("BANANA_TEST") instanceof String only && !only.equals("menu")) {
+			context.waitForScreen(BootScreen.class);
+			context.runOnClient(HudTest::rawTitle);
+			return;
+		}
 		context.runOnClient(mc -> {
 			mc.getWindow().setWindowed(1920, 1080);
 			mc.options.guiScale().set(2);

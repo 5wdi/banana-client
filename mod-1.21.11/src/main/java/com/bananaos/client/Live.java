@@ -38,6 +38,8 @@ public final class Live {
 		LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null) {
 			playing = false;
+			// Or it would still be on in the next world, and that may be a server that forbids it.
+			FreeLook.tick();
 			return;
 		}
 		if (!playing) {
@@ -57,6 +59,7 @@ public final class Live {
 		}
 		lastHurtTime = player.hurtTime;
 		CatLife.tick();
+		FreeLook.tick();
 		for (Module.Hud hud : Modules.HUDS) {
 			if (hud.isOn()) {
 				hud.tick();

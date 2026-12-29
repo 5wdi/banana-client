@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "com.bananaos.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["AvatarRendererMixin", "ClientTickMixin", "FontMixin", "GameModeMixin", "GuiGraphicsAccessor", "HandsMixin", "HudMixin", "KeyboardHandlerMixin", "MinecraftMixin", "MouseHandlerMixin", "PlayerModelMixin", "ScreenMixin"],
+	"client": ["AvatarRendererMixin", "BlurMixin", "BossHealthOverlayAccessor", "ChatMixin", "ClientTickMixin", "FontMixin", "FreeLookMixin", "GameModeMixin", "GuiGraphicsAccessor", "HandsMixin", "HudMixin", "KeyboardHandlerMixin", "MinecraftMixin", "MouseHandlerMixin", "PlayerModelMixin", "ScreenMixin", "VanillaHudMixin", "WorldCatMixin", "ZoomMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

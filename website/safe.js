@@ -1,14 +1,16 @@
 // The pictures of the PC, the file check and the download picker.
 {
-  const VERSION = "1.7.1", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
+  const VERSION = "1.9.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
   const KINDS = {
     os: {name: "Banana OS + mod menu", text: "Minecraft's title screen turns into a PC with a desktop and a Start menu. The whole mod menu is included."},
-    client: {name: "Just the mod menu", text: "Only the Right Shift menu: 13 UI modules, cosmetics and Edit UI. Your title screen stays normal."}};
+    client: {name: "Just the mod menu", text: "Only the Right Shift menu: 14 UI modules, 5 visuals, cosmetics and Edit UI. Your title screen stays normal."}};
   // Update these when a new version comes out: SHA-256 of each file.
   const NOW = [
-    ["os", "1.21.11", "cf8ec76d593715b7d651686a84957db64cc43f004752ea2f597fa777ffe03c60", 1049251], ["os", "26.3", "2fdebe1bd34c47afa9af45e33237e3aa841c459b90f2d6ff41778475f623bf3d", 1075037],
-    ["client", "1.21.11", "7c1c12374b7467c7ce88f3ef607e1ae68d1e745bc9c58304db35b08e6578cebd", 515740], ["client", "26.3", "f8a3f922519d4ee2d648c9110c9f297fb3fc74e9cad8277580d9c970f552beb2", 540837]];
+    ["os", "1.21.11", "e8ded285fb63043f57c4ab365f704bb07358837364e882627634eaac8a0c0d8b", 1128293], ["os", "26.3", "23c4b09f50440290460a3fbb6295966d1a05d6af33569395e941adff5a785e8a", 1154915],
+    ["client", "1.21.11", "134e8b0034df4e47139f28a3ca7afdb09a3ce7b04727080f1961a7d7b08e16c9", 594017], ["client", "26.3", "05ce01b490deb35dc52524c3650405c9b0d0283cec98376f6febbbdf9a803e5b", 619952]];
   const OLD = {
+    "17b1b31ad723a793f525532d2604b6c05afd8c6931f740118cb6c73c66d198be": "1.8.0 for 1.21.11", "5a271c2d6556578512b6ca5f97f8aff0d03e0ef079638ff3344d12af4d995160": "1.8.0 for 26.3", "fd25fdf2e996807d0920382f69bad91ce9b521c00a2b2b1b3e3bdcd21f8c913a": "1.8.0 for 1.21.11, just the menu", "d25b3b44b4e21fd5bdab446829bb4dea38ecaf760b92df236475d392e24058d8": "1.8.0 for 26.3, just the menu",
+    "cf8ec76d593715b7d651686a84957db64cc43f004752ea2f597fa777ffe03c60": "1.7.1 for 1.21.11", "2fdebe1bd34c47afa9af45e33237e3aa841c459b90f2d6ff41778475f623bf3d": "1.7.1 for 26.3", "7c1c12374b7467c7ce88f3ef607e1ae68d1e745bc9c58304db35b08e6578cebd": "1.7.1 for 1.21.11, just the menu", "f8a3f922519d4ee2d648c9110c9f297fb3fc74e9cad8277580d9c970f552beb2": "1.7.1 for 26.3, just the menu",
     "c21af06f293ed4d1636f5b9c79ba9b7e4d60e575fa9d4d050aa93ecd3224f57b": "1.7.0 for 1.21.11", "55335fa4c2f129764f9d1d1ddd7541fb41b23569f2c112cb7d5886fac173486a": "1.7.0 for 26.3", "0373bd413befd7d2af7ba4a3428d8e3b20d417fe18c5b06c060577afecf0b0e7": "1.7.0 for 1.21.11, just the menu", "d95ebd689ec6cb41720d116b47a3d6719a63f74e415d79b148162cba697eed4d": "1.7.0 for 26.3, just the menu",
     "c5f49b1062e8ebc7b4aeee393b9a03c878e69ecfc5d58118beb6c075a9e8a76a": "1.6.1 for 1.21.11", "d80993c33732726facda954f6b009a8dc35072a0b7182ce990523e2970c32cf8": "1.6.1 for 26.3", "8669be35e24c9e64e792ab0ef5e2224e12a40fa1837261539cce46c613d1cdd3": "1.6.1 for 1.21.11, just the menu", "4e55ec5f50ce4275981341547b567759cee9520ccf7e6c2217fa650f738572bc": "1.6.1 for 26.3, just the menu",
     "026e7c27607862300c0367e03841bdca17e239dcead8b9baa7ca5f406d1a6d06": "1.6.0 for 1.21.11", "4c5108792a232e27a709587a97c1ec9b785b3a5204627107f17d96fcfc0c05a6": "1.6.0 for 26.3", "482501c7dfcf899e524bcaed7621db720e8a7e931a770ca64ce5c507af15171d": "1.6.0 for 1.21.11, just the menu", "f47c312c876ae809fe9ee12899f36a12e9083f4bde21a353b7fb42e6fd478601": "1.6.0 for 26.3, just the menu",
@@ -58,7 +60,7 @@
     const n = Math.min(count, 420); wall.innerHTML = Array.from({length: n}, (_, i) => `<i${bad.includes(i) ? ' class="hit"' : ""}></i>`).join("");
     $("#walltext").textContent = text;
   };
-  tiles(183, [], "Banana OS 1.7.1 for 1.21.11: all 183 code files looked at, nothing found");
+  tiles(201, [], "Banana OS 1.9.0 for 1.21.11: all 201 code files looked at, nothing found");
 
   async function unpack(bytes) { // reads a .jar, which is a zip
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = [];

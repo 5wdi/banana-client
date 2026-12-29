@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 
 public final class BananaOs {
 	public static final String ID = "bananaos";
-	public static final String DISCORD_URL = "https://discord.gg/9yGZqPMnY";
+	public static final String DISCORD_URL = "https://discord.gg/bananaclient";
 
 	private static final String VERSION = version(ID).or(() -> version("bananaclient")).orElse("");
 

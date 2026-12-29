@@ -1,5 +1,7 @@
 package com.bananaos.client;
 
+import com.bananaos.BananaOs;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,7 +10,10 @@ public final class Modules {
 	public static final List<Module> ALL = new ArrayList<>();
 	public static final List<Module.Hud> HUDS = new ArrayList<>();
 
+	public static final BananaHotbar BANANA_HOTBAR = new BananaHotbar();
+
 	static {
+		hud(BANANA_HOTBAR);
 		hud(new HudWidgets.Keystrokes());
 		hud(new HudWidgets.Fps());
 		hud(new HudWidgets.Ping());
@@ -29,7 +34,91 @@ public final class Modules {
 	public static final Module BANANAS = cat("head_cat", "Bananas", "The orange cat, on your head");
 	public static final Module JAKES_CAT = cat("jakes_cat", "Jakes Cat", "The gray tabby, on your head");
 
+	/** Both cats share these. */
+	public static final Option CAT_PET = Option.key("pet", "Pet your cat", InputConstants.KEY_H);
+	public static final Option CAT_SIT = Option.key("sit", "Sit it down, or call it back", InputConstants.KEY_J);
+	public static final Option CAT_LIGHTS = Option.choice("lights", "Christmas lights", 0, "Off", "Colorful", "Warm", "Banana");
+	public static final Option CAT_TWINKLE = Option.choice("twinkle", "Blinking", 1, "Off", "Slow", "Fast");
+
+	/** Holding its key zooms in, once it is on. */
+	public static final Module ZOOM = visual("zoom", "find", "Zoom", "Hold the key to look closer");
+	public static final Option ZOOM_TIMES = Option.number("times", "Zoom", 1.5F, 15, 0.5F, 4, "x");
+	public static final Option ZOOM_SMOOTH = Option.choice("smooth", "Smooth", 1, "Off", "On");
+
+	public static final Module HAND_VIEW = visual("hand_view", "eye", "Hand FOV", "Make your hands smaller");
+	public static final Option HAND_FOV = Option.number("fov", "Hand FOV", 40, 140, 1, 125, "");
+	public static final Option HAND_UP = Option.number("up", "Height", -50, 100, 5, 40, "%");
+	public static final Option HAND_IN = Option.number("in", "Closer together", -50, 100, 5, 0, "%");
+
+	public static final Module FREE_LOOK = visual("free_look", "eye", "Free Look", "Look around while you walk on");
+	public static final Option FREE_LOOK_KEY = Option.choice("mode", "The key", 0, "Hold it", "Press once");
+
+	public static final Module BANANA_BLUR = visual("banana_blur", "sparkle", "Banana Blur", "Motion blur when you move");
+	public static final Option BLUR_STRENGTH = Option.number("strength", "Strength", 10, 90, 5, 55, "%");
+
+	public static final Module CHAT_TWEAKS = visual("chat_tweaks", "subtitles", "Chat Tweaks", "Time, repeats and your name");
+	public static final Option CHAT_TIME = Option.choice("time", "Show the time", 1, "Off", "24 h", "12 h");
+	public static final Option CHAT_STACK = Option.choice("stack", "Stack repeats (x3)", 1, "Off", "On");
+	public static final Option CHAT_NAME = Option.choice("name", "Light up my name", 1, "Off", "On");
+	public static final Option CHAT_SMOOTH = Option.choice("smooth", "Smooth messages", 1, "Off", "On");
+	public static final Option CHAT_HISTORY = Option.choice("history", "Longer history", 1, "Off", "On");
+
+	static {
+		for (Module cat : List.of(BANANAS, JAKES_CAT)) {
+			cat.options.addAll(List.of(CAT_PET, CAT_SIT, CAT_LIGHTS, CAT_TWINKLE));
+		}
+		FREE_LOOK.holdsKey = true;
+		FREE_LOOK.key = InputConstants.KEY_LALT;
+		FREE_LOOK.options.add(FREE_LOOK_KEY);
+		BANANA_BLUR.options.add(BLUR_STRENGTH);
+		CHAT_TWEAKS.options.addAll(List.of(CHAT_TIME, CHAT_STACK, CHAT_NAME, CHAT_SMOOTH, CHAT_HISTORY));
+		ZOOM.holdsKey = true;
+		ZOOM.key = InputConstants.KEY_C;
+		ZOOM.options.add(ZOOM_TIMES);
+		ZOOM.options.add(ZOOM_SMOOTH);
+		HAND_VIEW.options.add(HAND_FOV);
+		HAND_VIEW.options.add(HAND_UP);
+		HAND_VIEW.options.add(HAND_IN);
+	}
+
 	private Modules() {
+	}
+
+	private static Module visual(String id, String symbol, String name, String description) {
+		Module module = new Module(Module.Tab.VISUALS, id, symbol, name, description);
+		ALL.add(module);
+		return module;
+	}
+
+	/** Turns modules on and off with their own keys while playing, and looks after the cat. */
+	public static void pressed(int key) {
+		if (CatLife.hasCat() && key == CAT_PET.key()) {
+			CatLife.pet();
+		} else if (CatLife.hasCat() && key == CAT_SIT.key()) {
+			CatLife.sitDown();
+		}
+		for (Module module : ALL) {
+			if (module.key == key) {
+				if (module == FREE_LOOK) {
+					FreeLook.key(true);
+				} else if (module.holdsKey) {
+					Zoom.hold(true);
+				} else {
+					module.set(!module.isOn());
+					ClientSettings.flush();
+					Compat.hint(BananaOs.text(module.isOn() ? "client.key.on" : "client.key.off", module.name));
+				}
+			}
+		}
+	}
+
+	public static void released(int key) {
+		if (FREE_LOOK.key == key) {
+			FreeLook.key(false);
+		}
+		if (ZOOM.key == key) {
+			Zoom.hold(false);
+		}
 	}
 
 	private static void hud(Module.Hud hud) {
