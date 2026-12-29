@@ -2,7 +2,7 @@
 {
   const VERSION = "2.1.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
   // Update these when a new version comes out: SHA-256 of each file.
-  const NOW = [["1.21.10", "9d169378adc6751c9ab753a173da293e94fbb34f6b581353039f3456f30b6fcf", 775264], ["1.21.11", "a4ff9f45379bcf1cde469f87437f9a72a4a9713ab0aa18ec68524cf683f4aa87", 858384], ["26.2", "976c31a1b8f728041e73bf2a9cca96635bc27dc403b8ec2b7d0ad50f9c654c73", 845210], ["26.3", "5a048da073194ad07d5fb32b062a6f4c75e6edfe842966331104961343df8db9", 884301]];
+  const NOW = [["1.21.10", "49b56eb88d408834a21f7b305718438a9418aeb2fb6f572b56bd283419641bfa", 816710], ["1.21.11", "b2a22c3aa5b91c5efefdfbcc9f148379d27bc6fb9415aeebe423ab7898666a8e", 899834], ["26.2", "c07b05818cae60cf368e1de93490aa631b2989660784d2c05dcd3824d45151e9", 886300], ["26.3", "3fd0c45e83523a711fc5e4e336f3d22dd7fb4496792379e18efb01a7f13b7eff", 925392]];
   const OLD = {
     "c501c310c7afbdb885f7b3965afb887cf66e1c0854a1df2a53e9570b820f889f": "2.0.0 for 1.21.10, just the menu", "1fb6c797107df72f1ba2f0505bd2fd38808093b83664540f841378a64e74d39a": "2.0.0 for 1.21.11, just the menu", "9a2066c2f31f5bb5fadb81bd8bd97f72f3a5f2e9f5db6f5dcbfc2993494f518c": "2.0.0 for 26.2, just the menu", "16860a42cbf58681a3343f3eb828d024dc123951a200c16d0c2402e3d4856cfd": "2.0.0 for 26.3, just the menu",
     "9f324efec60818c4001fcdb8781453c6640cb22933aa6d4de2c2a9cb93179102": "1.11.0 for 1.21.11, just the menu", "be43cff97d1ef3fc663b43d503e4344ad49ef295d13d76edacbe17acc3048c35": "1.11.0 for 26.3, just the menu",

@@ -23,8 +23,8 @@ import org.jspecify.annotations.Nullable;
 /** One effect on its way: a totem that popped or something that was beaten. {@link EffectScenes} has what each looks like. */
 public abstract class EffectShow {
 	private static final int MOST = 10;
-	private static final int MOST_PARTICLES = 250;
-	private static final int MOST_PIECES = 60;
+	private static final int MOST_PARTICLES = 350;
+	private static final int MOST_PIECES = 160;
 	private static final double TOO_FAR = 96;
 	private static final List<EffectShow> RUNNING = new ArrayList<>();
 	private static final EffectMesh MESH = new EffectMesh();
