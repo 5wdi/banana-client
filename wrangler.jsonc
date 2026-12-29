@@ -1,0 +1,13 @@
+// Cloudflare builds this repository on every push. This tells it to run the online server, not the website.
+{
+	"name": "banana-client",
+	"main": "server/src/index.js",
+	"compatibility_date": "2026-11-01",
+	"workers_dev": true,
+	"observability": { "enabled": false }, // No logs about players.
+	"keep_vars": true,
+	"durable_objects": {
+		"bindings": [{ "name": "ONLINE", "class_name": "Online" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Online"] }]
+}
