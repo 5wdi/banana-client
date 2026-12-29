@@ -1,7 +1,10 @@
 package com.bananaos.client;
 
 import com.bananaos.Ui;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 /** One entry of the Banana Client menu that can be turned on and off. */
 public class Module {
@@ -24,6 +27,12 @@ public class Module {
 	public final String symbol;
 	public final Component name;
 	public final Component description;
+	/** What can be set about it with a right click. */
+	public final List<Option> options = new ArrayList<>();
+	/** The key that turns it on and off, or 0 for none. */
+	public int key;
+	/** Whether it only does something while its key is held down. */
+	public boolean holdsKey;
 	boolean on;
 
 	protected Module(Tab tab, String id, String symbol, String name, String description) {
@@ -50,6 +59,7 @@ public class Module {
 		final Anim y = new Anim();
 		final Anim visible = new Anim(0);
 		final Anim lifted = new Anim(0);
+		final Anim size = new Anim();
 		private final Anim width = new Anim();
 		private boolean failed;
 
@@ -66,6 +76,11 @@ public class Module {
 		public abstract float width();
 
 		public abstract float height();
+
+		/** Where it belongs when it wasn't moved, as in {@link ClientSettings#PLACES}, or null to line up with the others. */
+		protected float @Nullable [] home() {
+			return null;
+		}
 
 		/** Whether there is anything to show right now, e.g. no armor. */
 		public boolean hasContent() {

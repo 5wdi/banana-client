@@ -323,6 +323,16 @@ public final class Ui {
 		graphics.pose().popMatrix();
 	}
 
+	/** An item as in a slot, with count and durability. */
+	public static void slotItem(LivingEntity owner, ItemStack stack, float x, float y, float size, int seed) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(px(x), px(y));
+		graphics.pose().scale(px(size) / 16F, px(size) / 16F);
+		graphics.renderItem(owner, stack, 0, 0, seed);
+		graphics.renderItemDecorations(Minecraft.getInstance().font, stack, 0, 0);
+		graphics.pose().popMatrix();
+	}
+
 	public static Component username() {
 		return Component.literal(Minecraft.getInstance().getUser().getName());
 	}

@@ -1,5 +1,6 @@
 package com.bananaos.client;
 
+import com.bananaos.mixin.BossHealthOverlayAccessor;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -35,6 +36,14 @@ public final class Compat {
 		if (Minecraft.getInstance().player != null) {
 			Minecraft.getInstance().player.displayClientMessage(text, true);
 		}
+	}
+
+	/** Only newer versions of the game have to be asked for typed letters. */
+	public static void typing(Screen screen, boolean on) {
+	}
+
+	static int bossBars() {
+		return ((BossHealthOverlayAccessor) Minecraft.getInstance().gui.getBossOverlay()).bananaos$events().size();
 	}
 
 	/** Whether F1 is hiding the HUD. */

@@ -60,6 +60,10 @@ public abstract class PcScreen extends Screen {
 	protected void clickedNothing(int button) {
 	}
 
+	/** A right click on an area that has a name. */
+	protected void clickedRight(String id) {
+	}
+
 	/** A key not used for moving between or pressing buttons. */
 	protected boolean onKey(KeyEvent event) {
 		return false;
@@ -215,6 +219,10 @@ public abstract class PcScreen extends Screen {
 		Area area = topmost(this.lastAreas, this.mouseX, this.mouseY);
 		if (area == null) {
 			this.clickedNothing(event.button());
+		} else if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+			if (!area.id.isEmpty()) {
+				this.clickedRight(area.id);
+			}
 		} else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (area.drag != null) {
 				this.dragging = area;

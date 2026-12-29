@@ -157,13 +157,18 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		void draw(PoseStack pose, HumanoidArm arm);
 	}
 
+	/** How much of the way the cat is into your arms, from 0 to 1. What you hold goes out of sight meanwhile. */
+	public static float inYourArms() {
+		return CatLife.hasCat() ? CatLife.at(CatLife.Place.ARMS) : 0F;
+	}
+
 	/** Whether the cat is in the way of the player's own empty hand. */
 	public static boolean handsFull() {
 		return CatLife.hasCat() && CatLife.at(CatLife.Place.ARMS) > 0F;
 	}
 
 	/** The cat in your arms as you see it yourself. It comes up from below the screen and looks at you. */
-	public static void firstPerson(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidArm main, boolean mainFree, float swing, Arm arm) {
+	public static void firstPerson(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidArm main, float swing, Arm arm) {
 		if (!handsFull()) {
 			return;
 		}
@@ -176,9 +181,6 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		pose.pushPose();
 		view(pose, CatLife.at(CatLife.Place.ARMS));
 		for (HumanoidArm each : HumanoidArm.values()) {
-			if (each == main && !mainFree) {
-				continue;
-			}
 			pose.pushPose();
 			viewArm(pose, each == HumanoidArm.RIGHT ? -1 : 1, each == main ? swing : 0F);
 			arm.draw(pose, each);

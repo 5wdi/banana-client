@@ -26,6 +26,10 @@ public final class ClientSettings {
 
 	/** HUD parts that were moved: how far across and down the free space, from 0 to 1. */
 	public static final Map<String, float[]> PLACES = new HashMap<>();
+	/** HUD parts that were made bigger or smaller; 1 is their normal size. */
+	public static final Map<String, Float> SIZES = new HashMap<>();
+	public static final float SMALLEST = 0.5F;
+	public static final float BIGGEST = 3F;
 	public static boolean light;
 	/** Whether parts jump into line while editing the UI, instead of gliding freely. */
 	public static boolean snap = true;
@@ -62,16 +66,74 @@ public final class ClientSettings {
 		}
 	}
 
+	/** How big a HUD part is; 1 is normal. */
+	public static float size(String id) {
+		return SIZES.getOrDefault(id, 1F);
+	}
+
+	private static int key(String name, int otherwise) {
+		try {
+			return Math.max(0, InputConstants.getKey(name).getValue());
+		} catch (IllegalArgumentException e) {
+			return otherwise;
+		}
+	}
+
+	/** Places and sizes of the HUD, the keys of the modules and what was set about them. */
+	private static void readParts(JsonObject json) {
+		for (VanillaHud part : VanillaHud.values()) {
+			readPlace(json.getAsJsonObject("places"), part.id);
+		}
+		if (json.has("sizes")) {
+			json.getAsJsonObject("sizes").entrySet().forEach(entry -> SIZES.put(entry.getKey(), Math.max(SMALLEST, Math.min(BIGGEST, entry.getValue().getAsFloat()))));
+		}
+		for (Module module : Modules.ALL) {
+			if (json.has("keys") && json.getAsJsonObject("keys").has(module.id)) {
+				String name = json.getAsJsonObject("keys").get(module.id).getAsString();
+				module.key = name.isEmpty() ? 0 : key(name, module.key);
+			}
+			for (Option option : module.options) {
+				String id = module.id + "." + option.id;
+				if (json.has("options") && json.getAsJsonObject("options").has(id)) {
+					option.set(json.getAsJsonObject("options").get(id).getAsFloat());
+				}
+			}
+		}
+	}
+
+	private static void readPlace(JsonObject places, String id) {
+		if (places.has(id)) {
+			JsonArray place = places.getAsJsonArray(id);
+			PLACES.put(id, new float[] {place.get(0).getAsFloat(), place.get(1).getAsFloat()});
+		}
+	}
+
+	private static void writeParts(JsonObject json) {
+		JsonObject sizes = new JsonObject();
+		SIZES.forEach(sizes::addProperty);
+		json.add("sizes", sizes);
+		JsonObject keys = new JsonObject();
+		JsonObject options = new JsonObject();
+		for (Module module : Modules.ALL) {
+			// Also when it has none, as some start out with one.
+			keys.addProperty(module.id, module.key == 0 ? "" : Compat.key(module.key).getName());
+			for (Option option : module.options) {
+				if (!option.isNormal()) {
+					options.addProperty(module.id + "." + option.id, option.get());
+				}
+			}
+		}
+		json.add("keys", keys);
+		json.add("options", options);
+	}
+
 	static void read(JsonObject json) {
 		Set<String> on = new HashSet<>();
 		json.getAsJsonArray("on").forEach(id -> on.add(id.getAsString()));
 		JsonObject places = json.getAsJsonObject("places");
 		for (Module module : Modules.ALL) {
 			module.on = on.contains(module.id);
-			if (places.has(module.id)) {
-				JsonArray place = places.getAsJsonArray(module.id);
-				PLACES.put(module.id, new float[] {place.get(0).getAsFloat(), place.get(1).getAsFloat()});
-			}
+			readPlace(places, module.id);
 		}
 		light = json.get("light").getAsBoolean();
 		windowX = json.get("windowX").getAsFloat();
@@ -86,12 +148,9 @@ public final class ClientSettings {
 			snap = json.get("snap").getAsBoolean();
 		}
 		if (json.has("catKey")) {
-			try {
-				catKey = InputConstants.getKey(json.get("catKey").getAsString()).getValue();
-			} catch (IllegalArgumentException e) {
-				catKey = InputConstants.KEY_U;
-			}
+			catKey = key(json.get("catKey").getAsString(), InputConstants.KEY_U);
 		}
+		readParts(json);
 		if (json.has("before")) {
 			// From before 1.5; left out the next time this is written.
 			if (OldOptions.restore(json.getAsJsonObject("before"))) {
@@ -126,6 +185,7 @@ public final class ClientSettings {
 		json.addProperty("snap", snap);
 		// By name, as the numbers of the keys are different in newer versions of the game.
 		json.addProperty("catKey", Compat.key(catKey).getName());
+		writeParts(json);
 		return json;
 	}
 

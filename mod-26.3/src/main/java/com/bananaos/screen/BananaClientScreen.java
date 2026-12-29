@@ -8,10 +8,16 @@ import com.bananaos.client.Compat;
 import com.bananaos.client.HudRenderer;
 import com.bananaos.client.Module;
 import com.bananaos.client.Modules;
+import com.bananaos.client.Option;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
@@ -40,6 +46,7 @@ public class BananaClientScreen extends PcScreen {
 	private static final float GAP = 10;
 	private static final float KEY_ROW = 52;
 	private static final long CLOSE_TIME = 150;
+	private static final int LONGEST_SEARCH = 30;
 
 	private final long openedAt = Util.getMillis();
 	private long closingAt;
@@ -58,6 +65,15 @@ public class BananaClientScreen extends PcScreen {
 	private float opacity;
 	/** Waiting for the new key that picks up the cat. */
 	private boolean askingKey;
+	private String query = "";
+	/** Whether typing goes into the search bar. */
+	private boolean searching;
+	/** The module that was right-clicked. */
+	@Nullable
+	private Module settings;
+	private long settingsAt;
+	/** Waiting for the new key of the module that was right-clicked. */
+	private boolean askingModuleKey;
 
 	public BananaClientScreen() {
 		super(BananaOs.text("client"));
@@ -77,6 +93,7 @@ public class BananaClientScreen extends PcScreen {
 	public void onClose() {
 		if (this.closingAt == 0) {
 			this.closingAt = Util.getMillis();
+			this.search(false);
 			ClientSettings.flush();
 		}
 	}
@@ -90,6 +107,7 @@ public class BananaClientScreen extends PcScreen {
 
 	@Override
 	public void removed() {
+		this.search(false);
 		ClientSettings.flush();
 	}
 
@@ -136,6 +154,9 @@ public class BananaClientScreen extends PcScreen {
 		this.drawSidebar(x, y, h, c, now);
 		this.drawPage(innerX, y, innerW, h, c, now);
 		this.drawFooter(x, y + h - FOOTER, w, c);
+		if (this.settings != null) {
+			this.drawSettings(this.settings, x, y, w, h, c, now);
+		}
 		Ui.pop();
 		Ui.opacity(1F);
 	}
@@ -200,17 +221,99 @@ public class BananaClientScreen extends PcScreen {
 	}
 
 	private void open(Module.Tab tab) {
+		boolean found = this.finding();
+		this.query = "";
 		if (tab == ClientSettings.tab) {
+			if (found) {
+				this.startPage();
+			}
 			return;
 		}
 		this.pageFrom = tab.ordinal() > ClientSettings.tab.ordinal() ? 1 : -1;
+		this.startPage();
+		ClientSettings.tab = tab;
+		ClientSettings.save();
+	}
+
+	private void startPage() {
 		this.pageAt = Util.getMillis();
 		this.scroll = 0;
 		this.scrollTarget = 0;
 		this.maxScroll = 0;
 		this.askingKey = false;
-		ClientSettings.tab = tab;
-		ClientSettings.save();
+	}
+
+	// --- search ---
+
+	private boolean finding() {
+		return !this.query.isBlank();
+	}
+
+	/** Starts or stops typing in the search bar. What was typed stays. */
+	private void search(boolean on) {
+		if (this.searching != on) {
+			this.searching = on;
+			Compat.typing(this, on);
+		}
+	}
+
+	private void query(String text) {
+		boolean before = this.finding();
+		this.query = text;
+		if (before != this.finding()) {
+			this.startPage();
+		}
+		this.scrollTarget = 0;
+	}
+
+	/** Modules of every tab; those with the text in their name come first. */
+	private List<Module> found() {
+		String wanted = this.query.trim().toLowerCase(Locale.ROOT);
+		List<Module> found = new ArrayList<>();
+		List<Module> described = new ArrayList<>();
+		for (Module module : Modules.ALL) {
+			if (module.name.getString().toLowerCase(Locale.ROOT).contains(wanted)) {
+				found.add(module);
+			} else if (module.description.getString().toLowerCase(Locale.ROOT).contains(wanted)) {
+				described.add(module);
+			}
+		}
+		found.addAll(described);
+		return found;
+	}
+
+	private void drawSearch(float x, float y, float w, Colors c, long now) {
+		Component name = BananaOs.text("client.search");
+		float glow = this.button("client.search", name, x, y, w, 36, () -> this.search(true));
+		float lit = Math.max(0F, Math.min(1F, this.spring("search", this.searching ? 1F : 0F)));
+		if (glow > 0.02F || lit > 0.02F) {
+			Ui.glow(x, y, w, 36, 11, 10, Ui.alpha(YELLOW, 0.1F * glow + 0.2F * lit));
+		}
+		Ui.card(x, y, w, 36, 11, Ui.over(c.card, Ui.alpha(c.text, 0.04F * glow)), Ui.over(Ui.over(c.window, c.line), Ui.alpha(c.accent, 0.3F * glow + 0.7F * lit)));
+		Ui.symbol("find", x + 11, y + 10, 16, Ui.over(c.muted, Ui.alpha(c.accent, lit)));
+		float textX = x + 35;
+		float textW = w - 35 - (this.query.isEmpty() ? 12 : 34);
+		float end = textX;
+		if (this.query.isEmpty()) {
+			if (!this.searching) {
+				Ui.text(Ui.Type.BODY, Ui.fit(Ui.Type.BODY, name, textW), textX, y + 18, c.muted);
+			}
+		} else {
+			// The end of a long text matters more than its start.
+			String shown = this.query;
+			while (shown.length() > 1 && Ui.textWidth(Ui.Type.BODY, Component.literal(shown)) > textW) {
+				shown = shown.substring(shown.offsetByCodePoints(0, 1));
+			}
+			Component text = Component.literal(shown);
+			Ui.text(Ui.Type.BODY, text, textX, y + 18, c.text);
+			end += Ui.textWidth(Ui.Type.BODY, text) + 1;
+			float close = this.button("client.search.clear", BananaOs.text("client.search.clear"), x + w - 31, y + 5, 26, 26, () -> this.query(""));
+			Ui.round(x + w - 31, y + 5, 26, 26, 8, Ui.alpha(c.text, 0.1F * close));
+			Ui.symbol("close", x + w - 25, y + 11, 14, Ui.over(c.muted, Ui.alpha(c.text, close)));
+		}
+		if (this.searching && now % 1000 < 550) {
+			Ui.rect(end, y + 10, 1.5F, 16, c.accent);
+		}
 	}
 
 	// --- pages ---
@@ -224,17 +327,28 @@ public class BananaClientScreen extends PcScreen {
 		Module.Tab tab = ClientSettings.tab;
 		float title = this.appeared(now, 0);
 		Ui.opacity(this.opacity * title);
-		Ui.text(Ui.Type.SUBTITLE, tab.title, x + 4, y + 30 + (1F - title) * 10 * this.pageFrom, c.text);
-		Ui.text(Ui.Type.CAPTION, tab.description, x + 4, y + 53 + (1F - title) * 16 * this.pageFrom, c.muted);
+		List<Module> found = this.finding() ? this.found() : null;
+		Component name = found != null ? BananaOs.text("client.search.results") : tab.title;
+		Component description = found != null ? BananaOs.text("client.search.count", found.size()) : tab.description;
+		float searchW = Math.min(230, w * 0.46F);
+		float titleW = w - searchW - 20;
+		Ui.text(Ui.Type.SUBTITLE, Ui.fit(Ui.Type.SUBTITLE, name, titleW), x + 4, y + 30 + (1F - title) * 10 * this.pageFrom, c.text);
+		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, description, titleW), x + 4, y + 53 + (1F - title) * 16 * this.pageFrom, c.muted);
 		Ui.opacity(this.opacity);
+		this.drawSearch(x + w - searchW, y + 22, searchW, c, now);
 
 		float pageY = y + HEADER;
 		float pageH = h - HEADER - FOOTER;
 		Ui.round(x, pageY, w, pageH, 12, c.inner);
-		switch (tab) {
-			case UI -> this.drawModules(x, pageY, w, pageH, c, now);
-			case COSMETICS -> this.drawCosmetics(x, pageY, w, pageH, c, now);
-			case VISUALS -> this.drawSoon(x, pageY, w, pageH, c, now);
+		if (found != null && found.isEmpty()) {
+			Ui.symbol("find", x + w / 2 - 16, pageY + pageH / 2 - 40, 32, Ui.fade(c.muted, 0.7F));
+			Ui.centered(Ui.Type.STRONG, BananaOs.text("client.search.nothing"), x + w / 2, pageY + pageH / 2 + 10, c.muted);
+		} else if (found != null) {
+			this.drawModules(found, x, pageY, w, pageH, c, now);
+		} else if (tab == Module.Tab.COSMETICS) {
+			this.drawCosmetics(x, pageY, w, pageH, c, now);
+		} else {
+			this.drawModules(of(tab), x, pageY, w, pageH, c, now);
 		}
 		Ui.opacity(this.opacity);
 		Ui.stroke(x, pageY, w, pageH, 12, c.line);
@@ -251,8 +365,7 @@ public class BananaClientScreen extends PcScreen {
 		}
 	}
 
-	private void drawModules(float x, float y, float w, float h, Colors c, long now) {
-		List<Module> modules = of(Module.Tab.UI);
+	private void drawModules(List<Module> modules, float x, float y, float w, float h, Colors c, long now) {
 		int columns = w > 500 ? 2 : 1;
 		float cardW = (w - 24 - GAP * (columns - 1)) / columns;
 		int rows = (modules.size() + columns - 1) / columns;
@@ -327,6 +440,14 @@ public class BananaClientScreen extends PcScreen {
 		Ui.pop();
 
 		float textW = w - 68 - 64;
+		if (module.key != 0) {
+			Component key = Ui.fit(Ui.Type.CAPTION, Compat.key(module.key).getDisplayName(), w * 0.22F);
+			float keyW = Math.max(22, Ui.textWidth(Ui.Type.CAPTION, key) + 12);
+			float keyX = x + w - 64 - keyW;
+			Ui.card(keyX, y + h / 2 - 10, keyW, 20, 6, c.tile, c.line);
+			Ui.centered(Ui.Type.CAPTION, key, keyX + keyW / 2, y + h / 2, c.accent);
+			textW -= keyW + 8;
+		}
 		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, module.name, textW), x + 68, y + h / 2 - 9, c.text);
 		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, module.description, textW), x + 68, y + h / 2 + 11, c.muted);
 		drawToggle(x + w - 56, y + h / 2 - 11, slide, glow);
@@ -388,67 +509,207 @@ public class BananaClientScreen extends PcScreen {
 
 	/** Shows the key that picks up the cat, and asks for another one when it is clicked. */
 	private void drawCatKey(float x, float y, float w, float appeared, Colors c) {
-		Component name = BananaOs.text("client.cat.key");
-		float glow = this.button("client.cat.key", name, x, y, w, KEY_ROW, () -> this.askingKey = !this.askingKey);
-		float asking = this.spring("asking", this.askingKey ? 1F : 0F);
-		float lit = Math.max(0F, Math.min(1F, asking));
+		this.drawKey("client.cat.key", BananaOs.text("client.cat.key"), ClientSettings.catKey, this.askingKey, x, y, w, appeared, c, () -> this.askingKey = !this.askingKey, null);
+	}
+
+	/** @param clear takes the key away, or null when there always has to be one */
+	private void drawKey(String id, Component name, int number, boolean asking, float x, float y, float w, float appeared, Colors c, Runnable click, @Nullable Runnable clear) {
+		float glow = this.button(id, name, x, y, w, KEY_ROW, click);
+		float lit = Math.max(0F, Math.min(1F, this.spring("asking." + id, asking ? 1F : 0F)));
 		Ui.opacity(this.opacity * appeared);
+		float rowY = y;
 		y += (1F - appeared) * 22 - 2 * glow;
 		if (glow > 0.02F || lit > 0.02F) {
 			Ui.glow(x, y + 2, w, KEY_ROW, 12, 8 + 6 * glow, Ui.alpha(YELLOW, 0.1F * lit + 0.14F * glow));
 		}
 		Ui.card(x, y, w, KEY_ROW, 12, Ui.over(c.card, Ui.alpha(c.text, 0.04F * glow)), Ui.over(Ui.over(c.window, c.line), Ui.alpha(c.accent, 0.65F * lit + 0.2F * glow)));
 
-		Component key = this.askingKey ? Component.literal("...") : Compat.key(ClientSettings.catKey).getDisplayName();
+		Component key = asking ? Component.literal("...") : number == 0 ? BananaOs.text("client.settings.key.none") : Compat.key(number).getDisplayName();
 		key = Ui.fit(Ui.Type.STRONG, key, w * 0.4F);
 		float keyW = Math.max(32, Ui.textWidth(Ui.Type.STRONG, key) + 20);
 		float keyX = x + w - 14 - keyW;
 		float keyY = y + (KEY_ROW - 30) / 2;
 		float textW = keyX - x - 26;
+		if (clear != null && number != 0) {
+			float clearX = keyX - 32;
+			float close = this.button(id + ".clear", BananaOs.text("client.settings.key.clear"), clearX, rowY + KEY_ROW / 2 - 13, 26, 26, clear);
+			Ui.round(clearX, y + KEY_ROW / 2 - 13, 26, 26, 8, Ui.alpha(c.text, 0.1F * close));
+			Ui.symbol("close", clearX + 6, y + KEY_ROW / 2 - 7, 14, Ui.over(c.muted, Ui.alpha(c.text, close)));
+			textW -= 32;
+		}
+		Component hint = BananaOs.text(asking ? clear == null ? "client.cat.press" : "client.settings.key.press" : "client.cat.change");
 		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, name, textW), x + 14, y + KEY_ROW / 2 - 9, c.text);
-		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text(this.askingKey ? "client.cat.press" : "client.cat.change"), textW), x + 14, y + KEY_ROW / 2 + 11, c.muted);
-		Ui.pushScale(keyX + keyW / 2, keyY + 15, 1F + 0.05F * glow + (this.askingKey ? 0.05F * (float) Math.sin(Util.getMillis() / 160.0) : 0F));
-		Ui.gradient(keyX, keyY + 2, keyW, 28, 8, 0xFFB98A00, 0xFFB96A00);
-		Ui.gradient(keyX, keyY, keyW, 27, 8, YELLOW, ORANGE);
-		Ui.centered(Ui.Type.STRONG, key, keyX + keyW / 2, keyY + 13.5F, DARK_TEXT);
+		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, hint, textW), x + 14, y + KEY_ROW / 2 + 11, c.muted);
+		Ui.pushScale(keyX + keyW / 2, keyY + 15, 1F + 0.05F * glow + (asking ? 0.05F * (float) Math.sin(Util.getMillis() / 160.0) : 0F));
+		if (number == 0 && !asking) {
+			Ui.card(keyX, keyY, keyW, 29, 8, c.tile, c.line);
+			Ui.centered(Ui.Type.STRONG, key, keyX + keyW / 2, keyY + 14.5F, c.muted);
+		} else {
+			Ui.gradient(keyX, keyY + 2, keyW, 28, 8, 0xFFB98A00, 0xFFB96A00);
+			Ui.gradient(keyX, keyY, keyW, 27, 8, YELLOW, ORANGE);
+			Ui.centered(Ui.Type.STRONG, key, keyX + keyW / 2, keyY + 13.5F, DARK_TEXT);
+		}
 		Ui.pop();
 	}
 
-	private void drawSoon(float x, float y, float w, float h, Colors c, long now) {
-		float appeared = this.appeared(now, 1);
-		Ui.opacity(this.opacity * appeared);
-		float centerX = x + w / 2;
-		float centerY = y + h / 2 + (1F - appeared) * 20;
-		Ui.clip(x + 1, y + 1, w - 2, h - 2);
-		for (int i = 0; i < 3; i++) {
-			double turn = now / 1900.0 + i * Math.PI * 2 / 3;
-			Ui.glow(centerX + (float) Math.cos(turn) * 110, centerY + (float) Math.sin(turn) * 46, 2, 2, 1, 105, Ui.alpha(i == 1 ? 0xFFFF6B9E : i == 2 ? ORANGE : YELLOW, 0.24F));
-		}
-		Ui.unclip();
-		float pulse = (float) Math.sin(now / 600.0);
-		Ui.pushScale(centerX, centerY - 62, 1F + 0.07F * pulse);
-		Ui.gradient(centerX - 30, centerY - 92, 60, 60, 18, YELLOW, ORANGE);
-		Ui.symbol("sparkle", centerX - 17, centerY - 79, 34, DARK_TEXT);
-		Ui.pop();
+	// --- settings of one module ---
 
-		// Every letter moves up and lights up a moment after the one before it.
-		String text = BananaOs.text("client.soon").getString();
-		Component[] letters = new Component[text.length()];
-		float total = 0;
-		for (int i = 0; i < letters.length; i++) {
-			letters[i] = Component.literal(text.substring(i, i + 1));
-			total += Ui.textWidth(Ui.Type.TITLE, letters[i]);
+	@Override
+	protected void clickedRight(String id) {
+		if (this.settings != null || this.closingAt != 0 || !id.startsWith("client.module.")) {
+			return;
 		}
-		float at = centerX - total / 2;
-		for (int i = 0; i < letters.length; i++) {
-			float wave = Math.max(0F, (float) Math.sin(now / 420.0 - i * 0.45));
-			Ui.text(Ui.Type.TITLE, letters[i], at, centerY + 4 - 5 * wave, Ui.over(c.text, Ui.alpha(c.accent, wave)));
-			at += Ui.textWidth(Ui.Type.TITLE, letters[i]);
+		for (Module module : Modules.ALL) {
+			if (id.equals("client.module." + module.id)) {
+				this.search(false);
+				this.askingKey = false;
+				this.askingModuleKey = false;
+				this.settings = module;
+				this.settingsAt = Util.getMillis();
+			}
 		}
-		Ui.centered(Ui.Type.BODY, BananaOs.text("client.soon.hint"), centerX, centerY + 38, c.muted);
-		for (int i = 0; i < 3; i++) {
-			float jump = Math.max(0F, (float) Math.sin(now / 230.0 - i * 0.8));
-			Ui.round(centerX - 19 + i * 15, centerY + 64 - 7 * jump, 8, 8, 4, Ui.over(c.muted, Ui.alpha(YELLOW, jump)));
+	}
+
+	private void closeSettings() {
+		this.settings = null;
+		this.askingModuleKey = false;
+	}
+
+	private static float widest(Option option) {
+		float widest = 0;
+		for (Component choice : option.choices) {
+			widest = Math.max(widest, Ui.textWidth(Ui.Type.CAPTION, choice));
+		}
+		return widest;
+	}
+
+	/** Whether the name and the choices fit next to each other. */
+	private static boolean oneLine(Option option, float w) {
+		return Ui.textWidth(Ui.Type.STRONG, option.name) + 16 + (widest(option) + 20) * option.choices.length <= w;
+	}
+
+	private static float optionHeight(Option option, float w) {
+		return option.choices.length == 0 ? 50 : oneLine(option, w) ? 42 : 62;
+	}
+
+	private void drawSettings(Module module, float x, float y, float w, float h, Colors c, long now) {
+		float opened = Ui.easeOut((now - this.settingsAt) / 170F);
+		float panelW = Math.min(390, w - 24);
+		float innerW = panelW - 32;
+		float panelH = 70 + KEY_ROW + 14 + 12;
+		for (Option option : module.options) {
+			panelH += optionHeight(option, innerW);
+		}
+		boolean resets = !module.options.isEmpty();
+		panelH += resets ? 44 : 0;
+		// The window may be partly off the screen, but this never is.
+		float left = Math.max(8, Math.min(Ui.width() - panelW - 8, x + (w - panelW) / 2));
+		float top = Math.max(8, Math.min(Ui.height() - panelH - 8, y + (h - panelH) / 2));
+
+		// A click next to it closes it.
+		this.draggable("client.settings.outside", 0, 0, Ui.width() + 1, Ui.height() + 1, (mouseX, mouseY) -> this.closeSettings());
+		this.solid(left, top, panelW, panelH);
+		Ui.opacity(this.opacity * opened);
+		Ui.round(x, y, w, h, RADIUS, 0x90000000);
+		top += (1F - opened) * 18;
+		Ui.glow(left, top + 8, panelW, panelH, 16, 28, 0x80000000);
+		Ui.glow(left, top, panelW, panelH, 16, 34, Ui.alpha(YELLOW, 0.16F));
+		Ui.card(left, top, panelW, panelH, 16, 0xFF000000 | c.window, Ui.alpha(YELLOW, 0.45F));
+
+		float inner = left + 16;
+		float on = this.spring("on." + module.id, module.isOn() ? 1F : 0F);
+		float lit = Math.max(0F, Math.min(1F, on));
+		Ui.round(inner, top + 16, 40, 40, 11, c.tile);
+		if (lit > 0.01F) {
+			Ui.gradient(inner, top + 16, 40, 40, 11, Ui.alpha(YELLOW, lit), Ui.alpha(ORANGE, lit));
+		}
+		Ui.symbol(module.symbol, inner + 9, top + 25, 22, Ui.over(c.accent, Ui.alpha(DARK_TEXT, lit)));
+		float closeX = left + panelW - 14 - 28;
+		float close = this.button("client.settings.close", BananaOs.text("window.close"), closeX, top + 22, 28, 28, this::closeSettings);
+		Ui.round(closeX, top + 22, 28, 28, 8, Ui.alpha(c.text, 0.12F * close));
+		Ui.symbol("close", closeX + 7, top + 29, 14, Ui.over(c.muted, Ui.alpha(c.text, close)));
+		float toggleX = closeX - 10 - 42;
+		float glow = this.button("client.settings.on", module.name, toggleX - 4, top + 20, 50, 32, () -> {
+			module.set(!module.isOn());
+			this.springs.computeIfAbsent("pop." + module.id, key -> new Anim()).jump(1.3F);
+		});
+		drawToggle(toggleX, top + 25, on, glow);
+		float textX = inner + 52;
+		float textW = toggleX - 10 - textX;
+		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, module.name, textW), textX, top + 27, c.text);
+		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, module.description, textW), textX, top + 47, c.muted);
+
+		float rowY = top + 70;
+		Component keyName = module.holdsKey ? BananaOs.text("client.settings.hold", module.name.getString().toLowerCase(Locale.ROOT)) : BananaOs.text("client.settings.toggle");
+		this.drawKey("client.settings.key", keyName, module.key, this.askingModuleKey, inner, rowY, innerW, opened, c, () -> this.askingModuleKey = !this.askingModuleKey, () -> this.setKey(module, 0));
+		rowY += KEY_ROW + 14;
+		for (Option option : module.options) {
+			if (option.choices.length == 0) {
+				this.drawNumber(option, inner, rowY, innerW, c);
+			} else {
+				this.drawChoices(option, inner, rowY, innerW, c);
+			}
+			rowY += optionHeight(option, innerW);
+		}
+		if (resets) {
+			this.pill("client.settings.reset", BananaOs.text("client.edit.reset"), left + panelW - 16, rowY + 2, false, c, () -> {
+				module.options.forEach(Option::reset);
+				ClientSettings.save();
+			});
+		}
+		Ui.opacity(this.opacity);
+	}
+
+	private void setKey(Module module, int key) {
+		module.key = key;
+		this.askingModuleKey = false;
+		ClientSettings.save();
+	}
+
+	private void drawNumber(Option option, float x, float y, float w, Colors c) {
+		String id = "client.option." + option.id;
+		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, option.name, w - 70), x, y + 10, c.text);
+		Ui.right(Ui.Type.STRONG, option.shown(), x + w, y + 10, c.accent);
+		float from = x + 8;
+		float wide = w - 16;
+		float middle = y + 31;
+		this.draggable(id, x, middle - 12, w, 24, (mouseX, mouseY) -> {
+			float share = Math.max(0F, Math.min(1F, (mouseX - from) / wide));
+			option.set(option.min + share * (option.max - option.min));
+			ClientSettings.save();
+		});
+		float glow = this.slide("knob." + id, this.isHovered(id) ? 1F : 0F);
+		float share = this.slide("share." + id, (option.get() - option.min) / (option.max - option.min));
+		Ui.round(from, middle - 2.5F, wide, 5, 2.5F, ClientSettings.light ? 0xFFDDD3B4 : 0xFF3A3A40);
+		if (wide * share >= 5) {
+			Ui.gradient(from, middle - 2.5F, wide * share, 5, 2.5F, YELLOW, ORANGE);
+		}
+		float knob = from + wide * share;
+		float dot = 7.5F + 1.5F * glow;
+		Ui.glow(knob - dot, middle - dot, dot * 2, dot * 2, dot, 8, Ui.alpha(YELLOW, 0.25F + 0.3F * glow));
+		Ui.round(knob - dot, middle - dot, dot * 2, dot * 2, dot, ORANGE);
+		Ui.round(knob - dot + 2.5F, middle - dot + 2.5F, dot * 2 - 5, dot * 2 - 5, dot - 2.5F, Ui.WHITE);
+	}
+
+	private void drawChoices(Option option, float x, float y, float w, Colors c) {
+		boolean oneLine = oneLine(option, w);
+		int count = option.choices.length;
+		float each = oneLine ? widest(option) + 20 : w / count;
+		float left = oneLine ? x + w - each * count : x;
+		float top = oneLine ? y + 6 : y + 24;
+		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, option.name, w), x, oneLine ? y + 20 : y + 10, c.text);
+		Ui.round(left, top, each * count, 28, 9, ClientSettings.light ? c.tile : 0xFF26262B);
+		float at = this.spring("choice." + option.id, option.chosen());
+		float side = Math.max(0F, Math.min(count - 1F, at));
+		Ui.gradient(left + 2 + each * side, top + 2, each - 4, 24, 7, YELLOW, ORANGE);
+		for (int i = 0; i < count; i++) {
+			int choice = i;
+			float glow = this.button("client.option." + option.id + "." + i, option.choices[i], left + each * i, top, each, 28, () -> {
+				option.set(choice);
+				ClientSettings.save();
+			});
+			float under = Math.max(0F, 1F - Math.abs(side - i));
+			Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, option.choices[i], each - 4), left + each * (i + 0.5F), top + 14, Ui.over(Ui.over(c.muted, Ui.alpha(c.text, glow)), Ui.alpha(DARK_TEXT, under)));
 		}
 	}
 
@@ -500,9 +761,9 @@ public class BananaClientScreen extends PcScreen {
 
 	// --- moving and keys ---
 
-	/** Whether the next key becomes the one that picks up the cat. */
-	public boolean isAskingKey() {
-		return this.askingKey;
+	/** Whether the next key belongs to this menu, as part of a search or as a new key for something. */
+	public boolean isTyping() {
+		return this.askingKey || this.askingModuleKey || this.searching;
 	}
 
 	private void move(float mouseX, float mouseY) {
@@ -522,20 +783,59 @@ public class BananaClientScreen extends PcScreen {
 		}
 	}
 
+	/** A click anywhere else ends the typing, but the search stays. */
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (this.searching && !this.isHovered("client.search") && !this.isHovered("client.search.clear")) {
+			this.search(false);
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean charTyped(CharacterEvent event) {
+		if (!this.searching || !event.isAllowedChatCharacter()) {
+			return false;
+		}
+		this.clearFocus();
+		this.type(event.codepointAsString());
+		return true;
+	}
+
+	private void type(String text) {
+		if (this.query.length() < LONGEST_SEARCH) {
+			this.query(this.query + text);
+		}
+	}
+
 	@Override
 	public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+		if (this.settings != null) {
+			return true;
+		}
 		this.scrollTarget = Math.max(0, Math.min(this.maxScroll, this.scrollTarget - (float) vertical * (CARD + GAP)));
 		return true;
 	}
 
 	@Override
 	protected boolean onKey(KeyEvent event) {
-		if (this.askingKey) {
-			this.askingKey = false;
-			if (!event.isEscape() && event.key() > 0) {
-				ClientSettings.catKey = event.key();
-				ClientSettings.save();
+		if (this.askingKey || this.askingModuleKey) {
+			this.setAskedKey(event);
+			return true;
+		}
+		if (this.settings != null) {
+			if (event.isEscape()) {
+				this.closeSettings();
 			}
+			return true;
+		}
+		if (event.isEscape() && (this.searching || !this.query.isEmpty())) {
+			this.query("");
+			this.search(false);
+			return true;
+		}
+		if (this.searching) {
+			this.searchKey(event);
 			return true;
 		}
 		if (event.isEscape()) {
@@ -543,5 +843,39 @@ public class BananaClientScreen extends PcScreen {
 			return true;
 		}
 		return false;
+	}
+
+	private void setAskedKey(KeyEvent event) {
+		// Right shift always belongs to this menu, and some keys have no number.
+		if (!event.isEscape() && (event.key() <= 0 || event.key() == InputConstants.KEY_RSHIFT)) {
+			return;
+		}
+		if (this.askingKey) {
+			this.askingKey = false;
+			if (!event.isEscape()) {
+				ClientSettings.catKey = event.key();
+				ClientSettings.save();
+			}
+			return;
+		}
+		this.askingModuleKey = false;
+		if (this.settings != null && !event.isEscape()) {
+			boolean clear = event.key() == InputConstants.KEY_BACKSPACE || event.key() == InputConstants.KEY_DELETE;
+			this.setKey(this.settings, clear ? 0 : event.key());
+		}
+	}
+
+	private void searchKey(KeyEvent event) {
+		if (event.key() == InputConstants.KEY_BACKSPACE) {
+			if (event.hasControlDown()) {
+				this.query("");
+			} else if (!this.query.isEmpty()) {
+				this.query(this.query.substring(0, this.query.offsetByCodePoints(this.query.length(), -1)));
+			}
+		} else if (event.isPaste()) {
+			this.minecraft.keyboardHandler.getClipboard().codePoints().filter(letter -> letter >= ' ' && letter != 127).limit(LONGEST_SEARCH).forEach(letter -> this.type(Character.toString(letter)));
+		} else if (event.isConfirmation()) {
+			this.search(false);
+		}
 	}
 }
