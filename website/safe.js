@@ -1,9 +1,10 @@
 // The file check and the download picker.
 {
-  const VERSION = "2.1.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
+  const VERSION = "2.1.1", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
   // Update these when a new version comes out: SHA-256 of each file.
-  const NOW = [["1.21.10", "49b56eb88d408834a21f7b305718438a9418aeb2fb6f572b56bd283419641bfa", 816710], ["1.21.11", "b2a22c3aa5b91c5efefdfbcc9f148379d27bc6fb9415aeebe423ab7898666a8e", 899834], ["26.2", "c07b05818cae60cf368e1de93490aa631b2989660784d2c05dcd3824d45151e9", 886300], ["26.3", "3fd0c45e83523a711fc5e4e336f3d22dd7fb4496792379e18efb01a7f13b7eff", 925392]];
+  const NOW = [["1.21.10", "52ace3a242cd50d63af576755ef4d8956d0bfaf6e2fc5f9402d65413030ac0e3", 816346], ["1.21.11", "42ced8f70300c47ef590c87c00f01ae954ca14ab8950d9fd9058937c9d4d4ccc", 899470], ["26.2", "7463d49706db924209a8912862eb298a3c0b500ad3e8d26f247718a6dacaa70c", 885957], ["26.3", "5b8a4fb9107bcd6c86e2f78c15be0a359fa86b7d383d6b6c104e0d17f56ef990", 925049]];
   const OLD = {
+    "49b56eb88d408834a21f7b305718438a9418aeb2fb6f572b56bd283419641bfa": "2.1.0 for 1.21.10, just the menu", "b2a22c3aa5b91c5efefdfbcc9f148379d27bc6fb9415aeebe423ab7898666a8e": "2.1.0 for 1.21.11, just the menu", "c07b05818cae60cf368e1de93490aa631b2989660784d2c05dcd3824d45151e9": "2.1.0 for 26.2, just the menu", "3fd0c45e83523a711fc5e4e336f3d22dd7fb4496792379e18efb01a7f13b7eff": "2.1.0 for 26.3, just the menu",
     "c501c310c7afbdb885f7b3965afb887cf66e1c0854a1df2a53e9570b820f889f": "2.0.0 for 1.21.10, just the menu", "1fb6c797107df72f1ba2f0505bd2fd38808093b83664540f841378a64e74d39a": "2.0.0 for 1.21.11, just the menu", "9a2066c2f31f5bb5fadb81bd8bd97f72f3a5f2e9f5db6f5dcbfc2993494f518c": "2.0.0 for 26.2, just the menu", "16860a42cbf58681a3343f3eb828d024dc123951a200c16d0c2402e3d4856cfd": "2.0.0 for 26.3, just the menu",
     "9f324efec60818c4001fcdb8781453c6640cb22933aa6d4de2c2a9cb93179102": "1.11.0 for 1.21.11, just the menu", "be43cff97d1ef3fc663b43d503e4344ad49ef295d13d76edacbe17acc3048c35": "1.11.0 for 26.3, just the menu",
     "2d2df92db8285707d9f57c6034eaaa719bad02d19aeea8fbd48d4f37576968cc": "1.10.0 for 1.21.11", "2ef58834059e70ed85524495dacbd231f7ee78cbc04c18aaf4cd25191e503c8c": "1.10.0 for 26.3", "bb7218dbaa5de97929d4b4bb67223f73b465592d1d8539d1e6a06438fe7b3f41": "1.10.0 for 1.21.11, just the menu", "b4b9cd8a3fa27aa7b65a222fb39cfcd472b864df230fe6a952b71ef1bdfb6fd3": "1.10.0 for 26.3, just the menu",

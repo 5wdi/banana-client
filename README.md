@@ -8,7 +8,7 @@ A free Fabric mod for Minecraft 1.21.10, 1.21.11, 26.2 and 26.3.
 - **Bananas, Jakes Cat and 5wdis Cat** ride on your head or shoulder, or lie in your arms (press U). Press H or right click one to pet it, press J to sit it down on the block you look at or call it back, and give it Christmas lights in its settings.
 - **45 pets** that follow you, from a sniffer to an axolotl, up to half as tall as you. Press U to pick yours up and J to set it down somewhere.
 - **An emote wheel** (press B) with Banana Split and Hold This L, totem pops, kill effects, a Tab list that slides down and a banana next to your name.
-- **Friends, giveaways and seeing each other's cats and pets** are built in and turn on when the online server in `server` opens. The menu asks you once before it goes online, and it never reads your login token.
+- **Friends, giveaways and seeing each other's cats and pets** work through our online server, which is in `server`. The menu asks you once before it goes online, and it never reads your login token.
 
 ![The Banana Client menu](website/img/menu.jpg)
 
@@ -22,10 +22,10 @@ You get the files in our Discord: https://discord.gg/bananaclient
 
 | Minecraft | File |
 |---|---|
-| 1.21.10 | `banana-client-mc1.21.10-2.1.0.jar` |
-| 1.21.11 | `banana-client-mc1.21.11-2.1.0.jar` |
-| 26.2 | `banana-client-mc26.2-2.1.0.jar` |
-| 26.3 | `banana-client-mc26.3-2.1.0.jar` |
+| 1.21.10 | `banana-client-mc1.21.10-2.1.1.jar` |
+| 1.21.11 | `banana-client-mc1.21.11-2.1.1.jar` |
+| 26.2 | `banana-client-mc26.2-2.1.1.jar` |
+| 26.3 | `banana-client-mc26.3-2.1.1.jar` |
 
 Versions before 1.11 also came as Banana OS, which turned the title screen into a PC. That part is gone; its code is still in the history, under the tag `with-banana-os`.
 
@@ -48,7 +48,7 @@ You need a Java 25 JDK. In the folder for your version, like `mod-26.3`, run:
 gradlew.bat build
 ```
 
-(`./gradlew build` on Mac and Linux.) The file lands in `build/libs`. The 2.1.0 downloads were built from this code. If you build them yourself, every file inside is the same.
+(`./gradlew build` on Mac and Linux.) The file lands in `build/libs`. The 2.1.1 downloads were built from this code. If you build them yourself, every file inside is the same.
 
 ## License
 

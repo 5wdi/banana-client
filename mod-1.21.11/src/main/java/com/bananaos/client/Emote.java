@@ -264,66 +264,67 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 	/** Both emotes repeat after this many beats. */
 	private static final float PHRASE = 8F;
 
-	/** Seconds for a beat of the taunt, at 116 beats a minute. */
-	private static final float TAUNT_BEAT = 60F / 116F;
+	/** Seconds for a beat of the taunt, at 150 beats a minute. */
+	private static final float TAUNT_BEAT = 60F / 150F;
 	/** When the taunt begins, after the hand went up. */
-	private static final float READY = 0.6F;
-	/** Which leg it stands on: 1 is the left one. */
-	private static final float[] WEIGHT = {0F, 0F, 0.4F, 1F, 0.95F, 1F, 1.4F, -1F, 1.95F, -1F, 2.4F, 1F, 2.9F, 1F, 3.35F, 0F, 8F, 0F};
-	/** The heel that is free taps twice. */
-	private static final float[] RIGHT_HEEL = {0F, 0F, 0.12F, 0F, 0.42F, 1F, 0.6F, 0.45F, 0.8F, 1F, 1.15F, 0F, 2.12F, 0F, 2.42F, 1F, 2.6F, 0.45F, 2.8F, 1F, 3.2F, 0F, 8F, 0F};
-	private static final float[] LEFT_HEEL = {0F, 0F, 1.12F, 0F, 1.42F, 1F, 1.6F, 0.45F, 1.8F, 1F, 2.15F, 0F, 8F, 0F};
-	private static final float[] NO_NO = {0F, 0F, 3.6F, 0F, 3.9F, 1F, 4.25F, -1F, 4.6F, 1F, 4.95F, -0.8F, 5.25F, 0F, 8F, 0F};
+	private static final float READY = 0.5F;
 
-	/** A flat hand on the forehead, as if it can't believe how bad you are: sways and taps, leans back, says no, shimmies and bows. */
+	/** Pulls the ends of a swing out, so a kick snaps and then hangs in the air for a moment. */
+	private static float snap(float x) {
+		return Math.signum(x) * (float) Math.pow(Math.abs(x), 0.8);
+	}
+
+	/** Goes from one leg to the other, a kick on every beat: 1 is the right leg out. The last two beats are twice as fast. */
+	private static float kick(float at) {
+		return snap(sin(at * PI * (at < 6F ? 1F : 2F)));
+	}
+
+	/** A hand on the forehead, and hops from leg to leg that kick out to the sides. Then quick little kicks, right in your face. */
 	private static void takeTheL(float t, Body b) {
 		b.follow = 0.2F;
 		// Winds up: ducks, swings the arm back, and slaps the hand to the forehead.
-		float duck = during(t, 0F, 0.17F, 0.2F, 0.42F);
-		float slap = hop(t, 0.4F, 0.62F);
-		b.reach = ease(t, 0.18F, 0.44F);
+		float duck = during(t, 0F, 0.15F, 0.18F, 0.4F);
+		float slap = hop(t, 0.34F, 0.54F);
+		b.reach = ease(t, 0.14F, 0.38F);
 
 		float beats = Math.max(0F, (t - READY) / TAUNT_BEAT);
 		float at = beats % PHRASE;
-		// The head and the free arm come a bit later than the hips.
-		float late = Math.max(0F, beats - 0.14F) % PHRASE;
-		float go = ease(t, READY - 0.05F, READY + 0.3F);
-		float weight = keys(at, WEIGHT);
-		float lateWeight = keys(late, WEIGHT);
-		float right = keys(at, RIGHT_HEEL);
-		float left = keys(at, LEFT_HEEL);
-		float lean = during(at, 3.05F, 3.55F, 4.95F, 5.35F);
-		float no = keys(at, NO_NO);
-		// A bit further out while the head turns under it.
-		b.spot.set(-1.2F, -6.8F, -5.9F - 0.8F * Math.abs(no));
-		float shimmy = during(at, 5.1F, 5.4F, 6.25F, 6.55F);
-		float shake = sin(at * PI * 4F) * shimmy;
-		float bow = during(at, 6.45F, 6.95F, 7.3F, 7.85F);
-		float lateBow = during(late, 6.45F, 6.95F, 7.3F, 7.85F);
-		float dip = 0.5F - 0.5F * (float) Math.cos(at * PI * 2F);
+		float go = ease(t, READY, READY + 0.15F);
+		// What hangs on the body comes a bit later than the legs.
+		float late = beats < 0.12F ? 0F : (beats - 0.12F) % PHRASE;
+		float kick = go * kick(at);
+		float lateKick = go * kick(late);
+		float out = Math.abs(kick);
+		float quick = during(at, 5.7F, 6.2F, 7.5F, 8F);
+		float big = 1F - 0.4F * quick;
+		float right = Math.max(0F, kick) * big;
+		float left = Math.max(0F, -kick) * big;
 
-		b.sink = 1.6F * duck + go * (0.75F * dip * (1F - bow) + 0.7F * shimmy + 0.5F * bow);
-		b.rightLeg.set(0.62F * right - 0.34F * bow + 0.1F * lean, 0F, 0.1F + 0.1F * right + 0.05F * shimmy);
-		b.leftLeg.set(0.62F * left + 0.1F * bow + 0.1F * lean, 0F, 0.1F + 0.1F * left + 0.05F * shimmy);
-		b.hips(2.1F * weight - 1.1F * shake);
-		b.rightLeg.y = -0.3F * right;
-		b.leftLeg.y = -0.3F * left;
-		b.fall = -0.1F * lean;
-		b.spin = -0.12F * lateWeight + 0.18F * bow;
+		b.spot.set(-1.2F, -6.8F, -5.9F);
+		// Up in the air with the kick, down on both feet between two of them.
+		b.lift = go * 1.9F * out * out * (1F - 0.6F * quick);
+		b.sink = 1.5F * duck + go * (1.3F * (1F - out) + 0.8F * quick);
+		b.x = 1.5F * kick * big;
+		b.tip = 0.17F * kick * big;
+		b.spin = -0.2F * kick * big;
 
-		b.side = -0.2F * weight + 0.12F * shake;
-		b.twist = -0.2F * duck + 0.1F * weight + 0.34F * shake;
-		b.bend = 0.32F * duck - 0.12F * slap - 0.4F * lean + 0.12F * shimmy + 0.62F * bow;
-		b.headTip = 0.3F * lateWeight - 0.12F * shake + 0.12F * lean;
-		b.headTurn = 0.42F * no - 0.1F * lateWeight - 0.2F * shake;
-		b.nod = 0.2F * duck - 0.24F * slap + go * 0.12F * (0.5F - 0.5F * (float) Math.cos((at - 0.14F) * PI * 2F)) + 0.12F * lean + 0.2F * lateBow;
+		b.rightLeg.set(0.62F * right - 0.16F * left, 0F, 0.07F + 0.82F * right);
+		b.leftLeg.set(0.62F * left - 0.16F * right, 0F, 0.07F + 0.82F * left);
+		b.rightLeg.y = -0.4F * right;
+		b.leftLeg.y = -0.4F * left;
+
+		// The upper body stays on top of the leg it stands on.
+		b.side = -0.07F * kick;
+		b.twist = -0.2F * duck + 0.24F * lateKick * big;
+		b.bend = 0.3F * duck - 0.1F * slap - 0.07F * out * (1F - quick) + 0.2F * quick;
+		b.headTip = 0.2F * lateKick;
+		b.headTurn = 0.1F * lateKick;
+		b.nod = 0.2F * duck - 0.22F * slap - 0.1F * go * Math.abs(lateKick) - 0.16F * quick;
 
 		b.rightArm.set(-0.75F * duck, 0F, 0.1F);
-		// The other hand is on the hip, and swings open wide for the bow.
-		float open = during(late, 6.35F, 6.8F, 7.35F, 7.9F);
-		float hip = go * (1F - open);
-		b.leftArm.set(-0.5F * duck + 0.42F * hip + 0.25F * open, 0.95F * hip, 0.1F + 0.22F * hip + 1.25F * open - 0.05F * lateWeight);
-		b.leftArm.y = -0.7F * shake - 0.4F * dip * go;
+		// The free arm swings against the legs like when running, and goes wide for the quick kicks.
+		b.leftArm.set(-0.5F * duck + go * (0.3F + 0.75F * lateKick * big), 0.35F * go * (1F - quick), 0.1F + go * (0.3F + 0.2F * Math.abs(lateKick) + 0.75F * quick));
+		b.leftArm.y = -0.5F * go * Math.abs(lateKick);
 	}
 
 	/** Seconds for a beat of the banana, at 128 beats a minute. */
