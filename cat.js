@@ -37,10 +37,10 @@ r("#ffd23f", 0, 0, 64, 64);
     for (let i = 0; i < skin.data.length; i += 4) { const n = 1 - ((Math.sin(i * 12.99) * 43758.5) % 1) * .045; for (let k = 0; k < 3; k++) skin.data[i + k] *= n; }
     g.putImageData(skin, 0, SKIN);
     const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
-    Promise.all([EARS, CATS_FUR.cat, CATS_FUR.jake, ...CAT_LIGHTS].map(load)).then(([ears, bananas, jake, ...lights]) => {
+    Promise.all([EARS, CATS_FUR.cat, CATS_FUR.jake, CATS_FUR.five, ...CAT_LIGHTS].map(load)).then(([ears, bananas, jake, five, ...lights]) => {
       g.drawImage(ears, 0, 0); lights.forEach((l, i) => g.drawImage(l, ...LIGHTS[i]));
       const wearing = fur => { const t = document.createElement("canvas"), k = t.getContext("2d"); t.width = c.width; t.height = c.height; k.drawImage(c, 0, 0); k.clearRect(0, 0, 64, 32); k.drawImage(fur, 0, 0); return t; };
-      done({skin: c, cat: wearing(bananas), jake: wearing(jake)});
+      done({skin: c, cat: wearing(bananas), jake: wearing(jake), five: wearing(five)});
     });
   });
   painted.then(({skin: c}) => { const f = document.querySelector("#face"); f.getContext("2d").drawImage(c, 8, SKIN + 8, 8, 8, 0, 0, 8, 8); });
@@ -56,7 +56,7 @@ r("#ffd23f", 0, 0, 64, 64);
     const widths = [3.4, 2.8, 2, 1], ear = [...widths.map((w, i) => [0, 40, -w / 2, -.85 * (i + 1), 0, w, .85, 1]), ...widths.slice(0, 3).map((w, i) => [0, 48, -(w - 1.2) / 2, -.85 * (i + 1), -.12, w - 1.2, .85, .2])];
     all.ears = add(all.head, part([], 0, -8.42)); all.earL = add(all.ears, part(ear)); all.earR = add(all.ears, part(ear));
 
-    // Two cats in the shape of Minecraft's own, painted in other colors: Bananas and Jakes Cat
+    // Three cats in the shape of Minecraft's own, painted in other colors: Bananas, Jakes Cat and 5wdis Cat
     const cat = () => {
       const m = {root: add(root, part()), glows: [], on: [], off: []}, whole = m.all = add(m.root, part());
       m.head = add(whole, part([[0, 0, -2.5, -2, -3, 5, 4, 5], [0, 24, -1.5, 0, -4, 3, 2, 2], [0, 10, -2, -3, 0, 1, 1, 2], [6, 10, 1, -3, 0, 1, 1, 2]]));
@@ -83,7 +83,7 @@ r("#ffd23f", 0, 0, 64, 64);
       bulbs(chest, [[-2.4, .4, -.3], [-1.2, 1, -.4], [0, 1.5, -.4], [1.2, 1, -.4], [2.4, .4, -.3]]);
       return m;
     };
-    all.cats = {cat: cat(), jake: cat()};
+    all.cats = {cat: cat(), jake: cat(), five: cat()};
     return all;
   }
 
@@ -180,8 +180,8 @@ r("#ffd23f", 0, 0, 64, 64);
     gl.bufferData(gl.ARRAY_BUFFER, out, gl.DYNAMIC_DRAW); gl.enable(gl.DEPTH_TEST);
     let area = [canvas.clientWidth, canvas.clientHeight]; new ResizeObserver(() => { area = [canvas.clientWidth, canvas.clientHeight]; }).observe(canvas);
     let ready = false, before = 0, yaw = -.45, pitch = 0;
-    const furs = {}; let worn = "cat"; // Bananas is "cat", Jakes Cat is "jake"
-    painted.then(all => { for (const which of ["jake", "cat"]) {
+    const furs = {}; let worn = "cat"; // Bananas is "cat", Jakes Cat is "jake", 5wdis Cat is "five"
+    painted.then(all => { for (const which of ["five", "jake", "cat"]) {
       gl.bindTexture(gl.TEXTURE_2D, furs[which] = gl.createTexture());
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, all[which]);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -199,7 +199,7 @@ r("#ffd23f", 0, 0, 64, 64);
       yaw += ((self.lookX * .7 + self.spin + (view.turn ? sin(clock * .45) * .5 : 0)) - yaw) * follow; pitch += (self.lookY * .35 - pitch) * follow;
       let n = 0; const low = view.fade ? ease(m.arms || 0, 0, 1) : 0, scale = 2 / (view.zoom + 3 * low), middle = view.y + 5.4 * low + 1.6 * (view.fade ? m.shoulder || 0 : 0), far = 90, tilt = .16 + pitch * .3, wide = scale * h / w;
       const glows = [], walk = (p, mat, late) => {
-        if (p.hide || p.light && !self.lights || p === m.ears && !self.ears || p === m.cats.cat.root && self.cat !== "cat" || p === m.cats.jake.root && self.cat !== "jake") return;
+        if (p.hide || p.light && !self.lights || p === m.ears && !self.ears || p === m.cats.cat.root && self.cat !== "cat" || p === m.cats.jake.root && self.cat !== "jake" || p === m.cats.five.root && self.cat !== "five") return;
         if (p.light === 3 && !late) { glows.push([p, mat]); return; } // light comes on top of everything else
         const a = place(mat, p), q = p.mesh, [tu, tv] = p.light ? LIGHTS[self.lights - 1] : [0, 0];
         for (let i = 0; i < q.length; i += 30) { // one side of a box: turn it, then see how the light falls on it
@@ -238,7 +238,7 @@ r("#ffd23f", 0, 0, 64, 64);
   }, {passive: true});
   canvas.onpointerdown = e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointerup = canvas.onpointercancel = () => { held = null; };
-  // Bananas or Jakes Cat
+  // Bananas, Jakes Cat or 5wdis Cat
   const pick = $("#pick"), choose = b => { big.cat = b.dataset.cat; for (const o of pick.querySelectorAll("button")) { o.classList.toggle("on", o === b); o.ariaPressed = o === b; } slide(pick, b); if (calm) big.draw(3000); };
   pick.onclick = e => { const b = e.target.closest("button"); if (b) choose(b); };
   new ResizeObserver(() => slide(pick, pick.querySelector(".on"))).observe(pick);

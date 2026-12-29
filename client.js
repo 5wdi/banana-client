@@ -10,7 +10,7 @@
     ["clock", "clock", "Clock", "Your real time"], ["armor", "shield", "Armor", "Your armor and its health"], ["potions", "potion", "Potions", "Your effects and the time left"],
     ["speed", "walk", "Speed", "Blocks per second"], ["combo", "swords", "Combo", "Hits in a row without being hurt"], ["memory", "chip", "Memory", "Memory in use"], ["playtime", "hourglass", "Play Time", "Time since you joined"],
     ["zoom", "find", "Zoom", "Hold the key to look closer", "visuals"], ["hand", "eye", "Hand FOV", "Make your hands smaller", "visuals"], ["freelook", "compass", "Free Look", "Look around while you walk on", "visuals"], ["blur", "sparkle", "Banana Blur", "Motion blur when you move", "visuals"], ["chat", "subtitles", "Chat Tweaks", "Time, repeats and your name", "visuals"],
-    ["ears", "ears", "Cat Ears", "Fluffy ears that twitch", "cosmetics"], ["cat", "cat", "Bananas", "The orange cat, on your head", "cosmetics"], ["jake", "cat", "Jakes Cat", "The gray tabby, on your head", "cosmetics"]
+    ["ears", "ears", "Cat Ears", "Fluffy ears that twitch", "cosmetics"], ["cat", "cat", "Bananas", "The orange cat, on your head", "cosmetics"], ["jake", "cat", "Jakes Cat", "The gray tabby, on your head", "cosmetics"], ["five", "cat", "5wdis Cat", "The brown tabby, on your head", "cosmetics"]
   ].map(([id, icon, name, text, tab = "ui"]) => ({id, icon, name, text, tab}));
   const KEY = "banana-client";
   const state = {on: ["keystrokes", "fps", "compass", "coordinates", "clock", "speed", "ears", "cat"], tab: "ui", snap: true, white: false, places: {}, key: "KeyU"};
@@ -36,14 +36,14 @@
     preview = null; inner.scrollTop = 0;
     if (id === "ui") inner.innerHTML = `<div class="cards">${list}</div>`;
     else if (id === "cosmetics") {
-      inner.innerHTML = `<div class="wear"><div class="cards">${list}<button class="card key" id="setkey" style="--n:4"><span><b>Pick up the cat</b><small>Click to change the key</small></span><kbd></kbd></button><p>Press F5 in the game to see yourself<br>Only you can see your cosmetics</p></div><div class="preview" style="--n:3"><canvas aria-label="Your player with the cosmetics you turned on"></canvas></div></div>`;
+      inner.innerHTML = `<div class="wear"><div class="cards">${list}<button class="card key" id="setkey" style="--n:5"><span><b>Pick up the cat</b><small>Click to change the key</small></span><kbd></kbd></button><p>Press F5 in the game to see yourself<br>Only you can see your cosmetics</p></div><div class="preview" style="--n:3"><canvas aria-label="Your player with the cosmetics you turned on"></canvas></div></div>`;
       preview = Cat3D(inner.querySelector("canvas"), {y: 3.6, zoom: 50}); preview.life.held = carried; paintKey();
     } else {
       inner.innerHTML = `<div class="cards">${list}<p class="ingame">You see these in the game</p></div>`;
     }
     slideTabs(); counts();
   }
-  const CATS = ["cat", "jake"];
+  const CATS = ["cat", "jake", "five"];
   // The key that picks the cat up
   let carried = false, asking = false;
   const keyName = code => ({Space: "Space", ShiftLeft: "Left Shift", ControlLeft: "Left Ctrl", ControlRight: "Right Ctrl", AltLeft: "Left Alt", AltRight: "Right Alt"})[code] || code.replace(/^(Key|Digit|Arrow)/, "").replace(/^Numpad/, "Num ").replace(/([a-z])([A-Z])/g, "$1 $2");

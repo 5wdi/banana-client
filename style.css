@@ -132,7 +132,7 @@ aside{display:flex;flex-direction:column;padding:14px 12px 10px}
 .hint{margin:0 auto 0 26px;white-space:nowrap;overflow:hidden}
 .inner:has(.wear,.later){overflow:hidden}
 .wear{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:10px;height:100%;padding:12px}
-.wear .cards{display:block;padding:0}.wear .card{width:100%;min-height:84px;margin-bottom:10px}
+.wear .cards{display:block;padding:0}.wear .card{width:100%;min-height:66px;margin-bottom:6px}
 .wear p{padding:4px;font-size:13px;color:var(--mut)}
 kbd{display:inline-grid;place-items:center;min-width:30px;height:28px;padding:0 9px;border-radius:8px;background:var(--fill);color:var(--dark);font:700 14px/1 Inter,sans-serif;box-shadow:inset 0 -3px 0 rgb(0 0 0/.2)}
 .wear .key{min-height:56px}.key>span{flex:1;display:grid}.key.asking{box-shadow:inset 0 0 0 2px var(--y)}.key.asking kbd{animation:pulse 1s infinite alternate}
@@ -279,3 +279,6 @@ summary{padding:18px 24px;font-weight:600;cursor:pointer}summary::marker{color:v
 #hud .slots{position:relative;gap:4px;padding:5px;--slot:0}#hud .slots i{width:30px;height:30px;border-radius:7px;background:rgb(255 255 255/.09)}#hud .slots::before{content:"";position:absolute;left:5px;top:5px;width:30px;height:30px;border-radius:7px;box-shadow:0 0 0 2px #ffd23f,0 0 14px rgb(255 210 63/.6);transform:translateX(calc(var(--slot)*34px));transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
 .cards .ingame{grid-column:1/-1;margin:6px 2px;color:var(--mut);font-size:13px}
 #lights{margin:18px 0 0;max-width:100%}#cat .row{margin-top:18px}
+#pick{max-width:100%}#pick button{flex:1 1 auto;padding:0 clamp(6px,1.9vw,26px);white-space:nowrap}@media(max-width:600px){#pick{display:flex}#pick button{font-size:16px}}
+@container (max-width:760px){.wear .card{min-height:56px;padding-block:4px}}
+@container (max-width:560px){.wear{grid-template-rows:auto minmax(150px,1fr)}.wear .card{min-height:46px;padding-block:3px}.wear .card small{display:none}}
