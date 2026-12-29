@@ -43,7 +43,7 @@
     <div id="client" role="group" aria-label="Banana Client menu">
       <div class="lights in" aria-hidden="true"><i></i><i></i></div>
       <aside>
-        <div class="title"><img src="img/banana.png" alt="" width="42" height="42"><span><b>Banana Client</b><small>Version 1.7.1</small></span></div>
+        <div class="title"><img src="img/banana.png" alt="" width="42" height="42"><span><b>Banana Client</b><small>Version 1.9.0</small></span></div>
         <div class="tabs" id="tabs"><span class="pill" aria-hidden="true"></span></div>
         <div class="me"><canvas id="face" width="8" height="8" aria-hidden="true"></canvas><span><b>You</b><small>Online</small></span></div>
       </aside>
@@ -71,10 +71,11 @@
 <section id="cat" class="split">
   <div>
     <h2 class="wave">A cat on your head</h2>
-    <p class="lead">Pick Bananas or Jakes Cat. They roll over, sit on your shoulder now and then, and you can hold them in your arms.</p>
+    <p class="lead">Pick Bananas or Jakes Cat. They look like Minecraft's own cats. Pet them, hold them in your arms, sit them down on a block, and put Christmas lights on them.</p>
     <div class="seg big" id="pick"><span class="pill" aria-hidden="true"></span><button data-cat="cat" class="on" aria-pressed="true">Bananas</button><button data-cat="jake" aria-pressed="false">Jakes Cat</button></div>
-    <p><span class="pc">Press <kbd id="catkey">U</kbd> to pick the cat up or put it down. You can change the key in the menu above.</span><span class="phone">In the game you press U to pick the cat up, and you can change the key.</span> Click the cat to pet it.</p>
-    <p class="row"><button class="btn" id="hold" aria-pressed="false">Pick it up</button><button class="btn plain" id="roll">Roll over</button><button class="btn plain" id="sit">Sit up</button></p>
+    <p><span class="pc">Press <kbd id="catkey">U</kbd> to pick the cat up or put it down. You can change the key in the menu above.</span><span class="phone">In the game you press U to pick the cat up, and you can change the key.</span> Click the cat to pet it. In the game you press <kbd>H</kbd>, and <kbd>J</kbd> sits it down where you look.</p>
+    <div class="seg" id="lights" role="group" aria-label="Christmas lights"><span class="pill" aria-hidden="true"></span><button data-light="0" aria-pressed="false">No lights</button><button data-light="1" class="on" aria-pressed="true">Colorful</button><button data-light="2" aria-pressed="false">Warm</button><button data-light="3" aria-pressed="false">Banana</button></div>
+    <p class="row"><button class="btn" id="pet">Pet it</button><button class="btn plain" id="hold" aria-pressed="false">Pick it up</button><button class="btn plain" id="roll">Roll over</button><button class="btn plain" id="sit">Sit up</button></p>
   </div>
   <div class="booth"><canvas id="bigcat" aria-label="A blocky player in a banana hoodie with a cat on their head"></canvas></div>
 </section>
@@ -108,7 +109,7 @@
   </div>
   <div class="facts" id="facts"></div>
   <div class="glass source"><div><b>It's open source</b><p>All the code for the mod and this website is public. Read it, or build the mod yourself.</p></div><a class="btn" href="https://github.com/5wdi/banana-client" target="_blank" rel="noopener">See the code on GitHub</a></div>
-  <details><summary>Fingerprints of the real 1.7.1 files</summary><div id="hashes"></div></details>
+  <details><summary>Fingerprints of the real 1.9.0 files</summary><div id="hashes"></div></details>
   <p class="tips">Want a second opinion? Upload the file to <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>, which runs it through many antivirus programs. This page only vouches for our own files. If somebody sends you a Banana Client in a DM and the check says it isn't ours, delete it.</p>
 </section>
 
@@ -135,8 +136,8 @@
 
 <section class="soon">
   <div class="space" data-cubes="star" aria-hidden="true"></div>
-  <h2 class="wave">Coming soon</h2>
-  <p class="lead">New visuals are on the way</p>
+  <h2 class="wave">New in 1.9.0</h2>
+  <p class="lead">Minecraft-shaped cats you can pet and sit down, Christmas lights, Free Look, Chat Tweaks and Banana Blur. News comes to our Discord first.</p>
   <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
   <p class="row"><a class="btn big" href="https://discord.gg/bananaclient" target="_blank" rel="noopener">Join the Discord</a></p>
 </section>

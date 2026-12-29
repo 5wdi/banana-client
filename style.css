@@ -276,3 +276,6 @@ summary{padding:18px 24px;font-weight:600;cursor:pointer}summary::marker{color:v
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.scan::after,.btn::before{display:none}}
 .phone{display:none}
 @media(max-width:700px){.pc{display:none}.phone{display:inline}}
+#hud .slots{position:relative;gap:4px;padding:5px;--slot:0}#hud .slots i{width:30px;height:30px;border-radius:7px;background:rgb(255 255 255/.09)}#hud .slots::before{content:"";position:absolute;left:5px;top:5px;width:30px;height:30px;border-radius:7px;box-shadow:0 0 0 2px #ffd23f,0 0 14px rgb(255 210 63/.6);transform:translateX(calc(var(--slot)*34px));transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
+.cards .ingame{grid-column:1/-1;margin:6px 2px;color:var(--mut);font-size:13px}
+#lights{margin:18px 0 0;max-width:100%}#cat .row{margin-top:18px}

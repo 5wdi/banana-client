@@ -5,10 +5,11 @@
     {id: "cosmetics", name: "Cosmetics", icon: "cat", text: "Dress up your player"},
     {id: "visuals", name: "Visuals", icon: "sparkle", text: "New looks for your game"}];
   const MODULES = [
-    ["keystrokes", "keyboard", "Keystrokes", "Your keys light up"], ["fps", "gauge", "FPS", "Frames per second with a live graph"], ["ping", "wifi", "Ping", "How fast the server answers"],
+    ["hotbar", "layout", "Banana Hotbar", "A smooth hotbar with your colors"], ["keystrokes", "keyboard", "Keystrokes", "Your keys light up"], ["fps", "gauge", "FPS", "Frames per second with a live graph"], ["ping", "wifi", "Ping", "How fast the server answers"],
     ["cps", "mouse", "CPS", "Clicks per second, left and right"], ["coordinates", "pin", "Coordinates", "Where you are"], ["compass", "compass", "Compass", "A strip that turns with you"],
     ["clock", "clock", "Clock", "Your real time"], ["armor", "shield", "Armor", "Your armor and its health"], ["potions", "potion", "Potions", "Your effects and the time left"],
     ["speed", "walk", "Speed", "Blocks per second"], ["combo", "swords", "Combo", "Hits in a row without being hurt"], ["memory", "chip", "Memory", "Memory in use"], ["playtime", "hourglass", "Play Time", "Time since you joined"],
+    ["zoom", "find", "Zoom", "Hold the key to look closer", "visuals"], ["hand", "eye", "Hand FOV", "Make your hands smaller", "visuals"], ["freelook", "compass", "Free Look", "Look around while you walk on", "visuals"], ["blur", "sparkle", "Banana Blur", "Motion blur when you move", "visuals"], ["chat", "subtitles", "Chat Tweaks", "Time, repeats and your name", "visuals"],
     ["ears", "ears", "Cat Ears", "Fluffy ears that twitch", "cosmetics"], ["cat", "cat", "Bananas", "The orange cat, on your head", "cosmetics"], ["jake", "cat", "Jakes Cat", "The gray tabby, on your head", "cosmetics"]
   ].map(([id, icon, name, text, tab = "ui"]) => ({id, icon, name, text, tab}));
   const KEY = "banana-client";
@@ -36,10 +37,9 @@
     if (id === "ui") inner.innerHTML = `<div class="cards">${list}</div>`;
     else if (id === "cosmetics") {
       inner.innerHTML = `<div class="wear"><div class="cards">${list}<button class="card key" id="setkey" style="--n:4"><span><b>Pick up the cat</b><small>Click to change the key</small></span><kbd></kbd></button><p>Press F5 in the game to see yourself<br>Only you can see your cosmetics</p></div><div class="preview" style="--n:3"><canvas aria-label="Your player with the cosmetics you turned on"></canvas></div></div>`;
-      preview = Cat3D(inner.querySelector("canvas"), {y: 4.5, zoom: 47}); preview.life.held = carried; paintKey();
+      preview = Cat3D(inner.querySelector("canvas"), {y: 3.6, zoom: 50}); preview.life.held = carried; paintKey();
     } else {
-      inner.innerHTML = `<div class="later"><div class="lights"><i></i><i></i><i></i></div><span class="tile pulse">${icon("sparkle")}</span><h3 class="wave">Coming soon</h3><p>New visuals are on the way</p><span class="dots"><i></i><i></i><i></i></span></div>`;
-      wave(inner.querySelector(".wave"));
+      inner.innerHTML = `<div class="cards">${list}<p class="ingame">You see these in the game</p></div>`;
     }
     slideTabs(); counts();
   }
@@ -101,7 +101,7 @@
 
   // --- keys and clicks ---
   const down = {}, clicks = {L: [], R: []}, you = {base: 0, mx: 0, my: 0, yawNow: 0, speed: 0, hits: 0, hitAt: 0}, joined = Date.now();
-  let hover = false, seen = false;
+  let hover = false, seen = false, slot = 0;
   stage.onpointerenter = () => { hover = true; }; stage.onpointerleave = () => { hover = looks = false; you.mx = you.my = 0; };
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   addEventListener("keydown", e => {
@@ -114,6 +114,7 @@
     if (e.code === "ShiftRight" && seen && !typing() && !e.repeat) { show(stage.classList.contains("menu") ? "" : "menu"); return; }
     if (e.code === "Escape" && stage.classList.contains("editing")) show("menu");
     if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
+    if (/^Digit[1-9]$/.test(e.code) && seen) slot = e.code[5] - 1;
     if (/^(Key[WASD]|Space)$/.test(e.code) && (hover || document.activeElement === stage)) {
       if (e.code === "Space" && document.activeElement !== stage && document.activeElement?.closest("#stage button")) return;
       down[e.code] = true; e.preventDefault();
@@ -138,6 +139,7 @@
   // --- what the modules show ---
   const box = html => `<div class="box">${html}</div>`, bar = '<span class="bar"><i></i></span>', two = n => String(n).padStart(2, "0");
   const HTML = {
+    hotbar: `<div class="box slots">${"<i></i>".repeat(9)}</div>`,
     keystrokes: '<div class="keys"><span data-k="KeyW">W</span><span data-k="KeyA">A</span><span data-k="KeyS">S</span><span data-k="KeyD">D</span><span class="m" data-k="LMB">LMB<small></small></span><span class="m" data-k="RMB">RMB<small></small></span><span class="s" data-k="Space"></span></div>',
     fps: '<div class="box" style="display:block;width:112px;padding:6px 9px"><b>0</b> <em>FPS</em><canvas width="188" height="44" style="display:block;width:94px;height:22px;margin-top:2px"></canvas></div>',
     ping: box(icon("wifi") + '<b>24 ms</b>'), cps: box(icon("mouse") + "<b></b>"),
@@ -149,14 +151,14 @@
   };
   const els = {}, pos = {};
   // Where things start: left column, right column or the top, as [side, y]
-  const START = {keystrokes: [0, 16], fps: [0, 172], coordinates: [0, 242], clock: [0, 326], ping: [0, 370], cps: [0, 414], playtime: [0, 458], compass: [.5, 16], speed: [1, 16], combo: [1, 60], memory: [1, 104], armor: [1, 148], potions: [1, 192]};
+  const START = {hotbar: [.5, 9999], keystrokes: [0, 16], fps: [0, 172], coordinates: [0, 242], clock: [0, 326], ping: [0, 370], cps: [0, 414], playtime: [0, 458], compass: [.5, 16], speed: [1, 16], combo: [1, 60], memory: [1, 104], armor: [1, 148], potions: [1, 192]};
   // Sizes are kept and only measured again when they change.
   const size = {w: stage.clientWidth, h: stage.clientHeight}, sizes = {}, measure = new ResizeObserver(list => { for (const e of list) { const el = e.target; if (el === stage) { size.w = stage.clientWidth; size.h = stage.clientHeight; } else sizes[el.dataset.hud] = [el.offsetWidth, el.offsetHeight]; } });
   measure.observe(stage);
   const space = id => [Math.max(1, size.w - (sizes[id]?.[0] || 0) - 24), Math.max(1, size.h - (sizes[id]?.[1] || 0) - 24)];
   const goal = id => { // places are kept as a part of the free space, so they fit every screen
     const [w, h] = space(id), p = state.places[id];
-    return p ? [12 + clamp(p[0], 0, 1) * w, 12 + clamp(p[1], 0, 1) * h] : [12 + START[id][0] * w, id === "compass" && size.w < 560 ? 502 : START[id][1]];
+    return p ? [12 + clamp(p[0], 0, 1) * w, 12 + clamp(p[1], 0, 1) * h] : [12 + START[id][0] * w, id === "hotbar" ? 12 + h : id === "compass" && size.w < 560 ? 502 : START[id][1]];
   };
   function widgets() {
     for (const m of MODULES) {
@@ -242,6 +244,7 @@
       const at = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; if (els[id].at !== at) els[id].style.transform = els[id].at = at;
     }
     if (els.keystrokes) { const keys = Object.keys(down).join(); if (keys !== els.keystrokes.keys) { els.keystrokes.keys = keys; for (const s of els.keystrokes.querySelectorAll("[data-k]")) s.classList.toggle("down", !!down[s.dataset.k]); } }
+    if (els.hotbar && els.hotbar.slot !== slot) { els.hotbar.slot = slot; els.hotbar.querySelector(".slots").style.setProperty("--slot", slot); }
     if (els.compass && (Math.abs((els.compass.yaw ?? 1e9) - you.yawNow) > .25)) { els.compass.yaw = you.yawNow; compass(); }
     if (now - tickAt > 90) { tickAt = now; tick(now); }
     if (preview && stage.classList.contains("menu")) { preview.ears = isOn("ears"); preview.cat = CATS.find(isOn); preview.draw(now); }
