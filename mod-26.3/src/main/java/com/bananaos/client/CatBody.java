@@ -21,6 +21,7 @@ import net.minecraft.util.Mth;
 final class CatBody {
 	private static final Identifier BANANAS = BananaOs.id("textures/cosmetics/bananas.png");
 	private static final Identifier JAKES_CAT = BananaOs.id("textures/cosmetics/jakes_cat.png");
+	private static final Identifier FIVES_CAT = BananaOs.id("textures/cosmetics/5wdis_cat.png");
 	private static final Identifier[] LIGHTS = {BananaOs.id("textures/cosmetics/lights_colorful.png"), BananaOs.id("textures/cosmetics/lights_warm.png"), BananaOs.id("textures/cosmetics/lights_banana.png")};
 	private static final float PI = (float) Math.PI;
 	private static final int FULL_BRIGHT = 0xF000F0;
@@ -222,7 +223,7 @@ final class CatBody {
 	}
 
 	void submit(PoseStack pose, SubmitNodeCollector collector, float clock, int light, int overlay) {
-		collector.submitModelPart(this.root, pose, RenderTypes.entityCutout(Modules.JAKES_CAT.isOn() ? JAKES_CAT : BANANAS), light, overlay, null);
+		collector.submitModelPart(this.root, pose, RenderTypes.entityCutout(Modules.FIVES_CAT.isOn() ? FIVES_CAT : Modules.JAKES_CAT.isOn() ? JAKES_CAT : BANANAS), light, overlay, null);
 		int look = Modules.CAT_LIGHTS.chosen();
 		if (look == 0) {
 			return;

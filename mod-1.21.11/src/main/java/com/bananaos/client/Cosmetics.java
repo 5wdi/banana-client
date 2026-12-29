@@ -48,7 +48,7 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 	private static CatBody worldCat;
 
 	private final Ears ears = new Ears();
-	/** Bananas and Jakes Cat are the same cat in other colors. */
+	/** Bananas, Jakes Cat and 5wdis Cat are the same cat in other colors. */
 	private final CatBody cat = new CatBody();
 
 	public Cosmetics(RenderLayerParent<AvatarRenderState, PlayerModel> renderer) {

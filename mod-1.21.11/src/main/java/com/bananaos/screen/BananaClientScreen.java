@@ -478,7 +478,7 @@ public class BananaClientScreen extends PcScreen {
 		float previewW = wide ? Math.min(250, w * 0.4F) : 0;
 		float cardW = w - 24 - (wide ? previewW + GAP : 0);
 		// A bit lower in a small window, so all of them and the notes fit.
-		float cardH = Math.max(52, Math.min(84, (h - 64 - KEY_ROW - GAP) / modules.size() - GAP));
+		float cardH = Math.max(46, Math.min(84, (h - 64 - KEY_ROW - GAP) / modules.size() - GAP));
 		Ui.clip(x + 1, y + 1, w - 2, h - 2);
 		this.spotlight(x, y, w, h);
 		for (int i = 0; i < modules.size(); i++) {

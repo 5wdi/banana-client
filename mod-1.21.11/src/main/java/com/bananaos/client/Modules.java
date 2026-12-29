@@ -33,8 +33,9 @@ public final class Modules {
 	/** Still called head_cat in the settings file, so it stays on for everyone who had it on before 1.6. */
 	public static final Module BANANAS = cat("head_cat", "Bananas", "The orange cat, on your head");
 	public static final Module JAKES_CAT = cat("jakes_cat", "Jakes Cat", "The gray tabby, on your head");
+	public static final Module FIVES_CAT = cat("5wdis_cat", "5wdis Cat", "The brown tabby, on your head");
 
-	/** Both cats share these. */
+	/** All cats share these. */
 	public static final Option CAT_PET = Option.key("pet", "Pet your cat", InputConstants.KEY_H);
 	public static final Option CAT_SIT = Option.key("sit", "Sit it down, or call it back", InputConstants.KEY_J);
 	public static final Option CAT_LIGHTS = Option.choice("lights", "Christmas lights", 0, "Off", "Colorful", "Warm", "Banana");
@@ -64,7 +65,7 @@ public final class Modules {
 	public static final Option CHAT_HISTORY = Option.choice("history", "Longer history", 1, "Off", "On");
 
 	static {
-		for (Module cat : List.of(BANANAS, JAKES_CAT)) {
+		for (Module cat : List.of(BANANAS, JAKES_CAT, FIVES_CAT)) {
 			cat.options.addAll(List.of(CAT_PET, CAT_SIT, CAT_LIGHTS, CAT_TWINKLE));
 		}
 		FREE_LOOK.holdsKey = true;
@@ -126,7 +127,7 @@ public final class Modules {
 		HUDS.add(hud);
 	}
 
-	/** There is room for one cat, so turning one on takes the other one off. */
+	/** There is room for one cat, so turning one on takes the others off. */
 	private static Module cat(String id, String name, String description) {
 		Module module = new Module(Module.Tab.COSMETICS, id, "cat", name, description) {
 			@Override
@@ -134,6 +135,7 @@ public final class Modules {
 				if (on) {
 					BANANAS.on = false;
 					JAKES_CAT.on = false;
+					FIVES_CAT.on = false;
 				}
 				super.set(on);
 			}

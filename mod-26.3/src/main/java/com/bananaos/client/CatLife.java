@@ -64,7 +64,7 @@ public final class CatLife {
 	}
 
 	public static boolean hasCat() {
-		return Modules.BANANAS.isOn() || Modules.JAKES_CAT.isOn();
+		return Modules.BANANAS.isOn() || Modules.JAKES_CAT.isOn() || Modules.FIVES_CAT.isOn();
 	}
 
 	public static boolean isHeld() {
