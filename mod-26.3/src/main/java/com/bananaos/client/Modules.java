@@ -36,8 +36,8 @@ public final class Modules {
 	public static final Module FIVES_CAT = cat("5wdis_cat", "5wdis Cat", "The brown tabby, on your head");
 
 	/** All cats share these. */
-	public static final Option CAT_PET = Option.key("pet", "Pet your cat", InputConstants.KEY_H);
-	public static final Option CAT_SIT = Option.key("sit", "Sit it down, or call it back", InputConstants.KEY_J);
+	public static final Option CAT_PET = Option.key("pet", "Pet your cat or pet", InputConstants.KEY_H);
+	public static final Option CAT_SIT = Option.key("sit", "Set it down, or call it back", InputConstants.KEY_J);
 	public static final Option CAT_LIGHTS = Option.choice("lights", "Christmas lights", 0, "Off", "Colorful", "Warm", "Banana");
 	public static final Option CAT_TWINKLE = Option.choice("twinkle", "Blinking", 1, "Off", "Slow", "Fast");
 
@@ -68,9 +68,11 @@ public final class Modules {
 	public static final Module NAME_LOGO = visual("name_logo", "access", "Banana Logo", "A banana next to players who use this");
 
 	public static final Module TOTEM_POPS = visual("totem_pops", "sparkle", "Totem Pops", "Your own effect when a totem pops");
-	public static final Option TOTEM_EFFECT = Option.choice("effect", "Effect", 0, "Leaves", "Explosion", "Bananas", "Hearts", "Fireworks", "Snow");
+	public static final Option TOTEM_EFFECT = Option.choice("effect", "Effect", 0, "Leaves", "Explosion", "Bananas", "Hearts", "Fireworks", "Snow", "Lightning", "Black Hole");
+	public static final Option TOTEM_SIZE = Option.choice("size", "Size", 0, "Normal", "Big");
 	public static final Module KILL_EFFECTS = visual("kill_effects", "swords", "Kill Effects", "Something nice when you win a fight");
-	public static final Option KILL_EFFECT = Option.choice("effect", "Effect", 1, "Leaves", "Explosion", "Bananas", "Hearts", "Fireworks", "Snow");
+	public static final Option KILL_EFFECT = Option.choice("effect", "Effect", 1, "Leaves", "Explosion", "Bananas", "Hearts", "Fireworks", "Snow", "Lightning", "Black Hole");
+	public static final Option KILL_SIZE = Option.choice("size", "Size", 0, "Normal", "Big");
 
 	public static final Module DISCORD_STATUS = visual("discord_status", "chat", "Discord Status", "Shows Banana Client on your profile");
 	public static final Option DISCORD_SERVER = Option.choice("server", "Show the server", 1, "Off", "On");
@@ -81,7 +83,9 @@ public final class Modules {
 			module.on = true;
 		}
 		TOTEM_POPS.options.add(TOTEM_EFFECT);
+		TOTEM_POPS.options.add(TOTEM_SIZE);
 		KILL_EFFECTS.options.add(KILL_EFFECT);
+		KILL_EFFECTS.options.add(KILL_SIZE);
 		DISCORD_STATUS.options.add(DISCORD_SERVER);
 		for (Module cat : List.of(BANANAS, JAKES_CAT, FIVES_CAT)) {
 			cat.options.addAll(List.of(CAT_PET, CAT_SIT, CAT_LIGHTS, CAT_TWINKLE));
@@ -109,12 +113,14 @@ public final class Modules {
 		return module;
 	}
 
-	/** Turns modules on and off with their own keys while playing, and looks after the cat. */
+	/** Turns modules on and off with their own keys while playing, and looks after the cat and the pet. */
 	public static void pressed(int key) {
 		Emotes.pressed(key);
-		if (CatLife.hasCat() && key == CAT_PET.key()) {
-			CatLife.pet();
-		} else if (CatLife.hasCat() && key == CAT_SIT.key()) {
+		if (key == CAT_PET.key()) {
+			if (!Pets.pet() && CatLife.hasCat()) {
+				CatLife.pet();
+			}
+		} else if (key == CAT_SIT.key() && !Pets.setDown() && CatLife.hasCat()) {
 			CatLife.sitDown();
 		}
 		for (Module module : ALL) {

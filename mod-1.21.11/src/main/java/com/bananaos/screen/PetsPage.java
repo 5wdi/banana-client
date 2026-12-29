@@ -3,6 +3,8 @@ package com.bananaos.screen;
 import com.bananaos.Ui;
 import com.bananaos.client.Anim;
 import com.bananaos.client.ClientSettings;
+import com.bananaos.client.Compat;
+import com.bananaos.client.Modules;
 import com.bananaos.client.Online;
 import com.bananaos.client.PetLife;
 import com.bananaos.client.Pets;
@@ -24,6 +26,8 @@ final class PetsPage extends Page {
 	private static final float CARD_H = 112;
 	private static final float NAME_H = 28;
 	private static final float BAR = 58;
+	/** The line about the keys below it, when there is room. */
+	private static final float HELP = 16;
 	/** The mobs are made one after another, so opening the page doesn't stop the game for a moment. */
 	private static final int MADE_PER_FRAME = 2;
 
@@ -58,6 +62,11 @@ final class PetsPage extends Page {
 	private final Map<Pets.Kind, Component> names = new HashMap<>();
 	private final long openedAt = Util.getMillis();
 	private int made;
+	/** What the keys do, and which keys that was written for. */
+	private Component helpKeys = Component.empty();
+	private Component helpPet = Component.empty();
+	private Component help = Component.empty();
+	private int helpFor = -1;
 
 	PetsPage(BananaClientScreen screen) {
 		super(screen);
@@ -69,9 +78,11 @@ final class PetsPage extends Page {
 		boolean wide = w > 480 && h > 210;
 		float sideW = wide ? Math.min(210, w * 0.34F) : 0;
 		float gridX = x;
-		float gridY = wide ? y : y + BAR;
+		this.writeHelp();
+		float bar = h > 170 ? BAR + HELP : BAR;
+		float gridY = wide ? y : y + bar;
 		float gridW = wide ? w - sideW - 12 : w;
-		float gridH = wide ? h : h - BAR;
+		float gridH = wide ? h : h - bar;
 		// The game can't fade mobs or let them grow along with the window, so they wait until it is open.
 		boolean ready = Minecraft.getInstance().level != null && this.screen.opacity > 0.98F && now - this.openedAt > 260;
 		PetPictures.Sheet sheet = ready ? new PetPictures.Sheet(x, gridY, w, gridH) : null;
@@ -83,11 +94,35 @@ final class PetsPage extends Page {
 			this.drawSide(x + w - 12 - sideW, y + 12, sideW, h - 24, c, now, appeared, sheet);
 		} else {
 			this.drawBar(x + 12, y + 8, w - 24, c);
+			if (bar > BAR) {
+				Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, this.help, w - 32), x + w / 2, y + BAR + HELP / 2, c.muted());
+			}
 		}
 		Ui.opacity(this.screen.opacity);
 		if (sheet != null) {
 			sheet.draw();
 		}
+	}
+
+	/** Uses the real names of the keys, as all of them can be changed. */
+	private void writeHelp() {
+		int up = ClientSettings.catKey;
+		int down = Modules.CAT_SIT.key();
+		int pet = Modules.CAT_PET.key();
+		int all = (up * 1009 + down) * 1009 + pet & 0x7FFFFFFF;
+		if (all == this.helpFor) {
+			return;
+		}
+		this.helpFor = all;
+		String first = (up > 0 ? key(up) + " picks it up" : "") + (up > 0 && down > 0 ? ", " : "") + (down > 0 ? key(down) + " sets it down" : "");
+		String second = pet > 0 ? key(pet) + " or right click pets it" : "Right click pets it";
+		this.helpKeys = Component.literal(first);
+		this.helpPet = Component.literal(second);
+		this.help = Component.literal(first.isEmpty() ? second : first + ", " + (pet > 0 ? key(pet) + " pets it" : "right click pets it"));
+	}
+
+	private static String key(int number) {
+		return Compat.key(number).getDisplayName().getString();
 	}
 
 	private Component name(Pets.Kind kind) {
@@ -160,7 +195,9 @@ final class PetsPage extends Page {
 		Ui.card(x, y, w, h, 12, c.card(), c.line());
 		Pets.Kind picked = Pets.picked();
 		float controls = 50 + 36 + 16;
-		float pictureH = h - controls - 48;
+		// Without room for two more lines they take the place of the one about others.
+		float lines = h > 270 ? 32 : 0;
+		float pictureH = h - controls - 48 - lines;
 		float pulse = 0.5F + 0.5F * (float) Math.sin(now / 900.0);
 		Ui.glow(x + w / 2 - 1, y + pictureH * 0.6F, 2, 2, 1, Math.min(w, pictureH) * 0.45F, Ui.alpha(BananaClientScreen.YELLOW, 0.2F + 0.1F * pulse));
 		Shown shown = picked == null || sheet == null || picked.isBroken() ? null : this.shown(picked);
@@ -175,7 +212,11 @@ final class PetsPage extends Page {
 		}
 		float textY = y + pictureH + 24;
 		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, picked == null ? NONE : this.name(picked), w - 20), x + w / 2, textY, c.text());
-		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, Online.connected() ? ALL : YOU, w - 16), x + w / 2, textY + 17, c.muted());
+		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, lines == 0 && picked != null ? this.helpKeys : Online.connected() ? ALL : YOU, w - 16), x + w / 2, textY + 17, c.muted());
+		if (lines > 0) {
+			Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, this.helpKeys, w - 16), x + w / 2, textY + 34, c.muted());
+			Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, this.helpPet, w - 16), x + w / 2, textY + 49, c.muted());
+		}
 		this.drawSize(x + 14, y + h - controls, w - 28, c);
 		this.drawOff(x + 14, y + h - 14 - 34, w - 28, 34, picked == null, c);
 	}

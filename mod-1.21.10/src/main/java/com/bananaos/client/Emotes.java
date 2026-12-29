@@ -30,6 +30,8 @@ public final class Emotes {
 	private static final List<Emote> FIRST_WHEEL = List.copyOf(Emote.ALL.subList(0, Math.min(WHEEL, Emote.ALL.size())));
 	/** Written for an empty wheel, as nothing means the first emotes there are. */
 	private static final String NONE = "-";
+	/** What version 2.0.0 had, which didn't write down the emotes it knew. */
+	private static final String FIRST_KNOWN = "take_the_l";
 	/** Seconds to blend in and out. */
 	private static final float BLEND = 0.2F;
 	/** How far somebody may move in a tick before it counts as walking. */
@@ -102,6 +104,7 @@ public final class Emotes {
 
 	private static boolean broken;
 	private static String wheelText = "";
+	private static String knownText = "";
 	private static List<Emote> wheel = List.of();
 	private static String keyText = "";
 	private static int key = InputConstants.KEY_B;
@@ -284,13 +287,8 @@ public final class Emotes {
 		if (broken || key != key() || Minecraft.getInstance().hasControlDown()) {
 			return;
 		}
-		if (!current.isEmpty()) {
-			stop();
-		} else if (Emote.ALL.size() == 1) {
-			play(Emote.ALL.getFirst());
-		} else {
-			Compat.open(new EmoteWheelScreen());
-		}
+		// Also in the middle of an emote, to switch to another one. Moving stops it.
+		Compat.open(new EmoteWheelScreen());
 	}
 
 	// --- moving the body ---
@@ -398,51 +396,47 @@ public final class Emotes {
 		} else if (previewState == state) {
 			previewState = null;
 		}
-		if (fingers(state) > 0F) {
-			// The hand is busy, so what it holds is out of sight.
+		if (moving(state)) {
+			// Both hands are busy, so what they hold is out of sight.
 			state.rightHandItem.clear();
+			state.leftHandItem.clear();
 		}
 	}
 
-	/** How much of the pointing finger and the thumb of this player is out, from 0 to 1. */
-	static float fingers(AvatarRenderState state) {
+	/** Whether this player is doing an emote right now, or still blending out of one. */
+	private static boolean moving(AvatarRenderState state) {
 		if (broken || state != previewState && MOVING.isEmpty()) {
-			return 0F;
+			return false;
 		}
 		if (state == previewState) {
-			return previewEmote == null ? 0F : fingers(previewEmote, previewAt, 1F);
+			return previewEmote != null;
 		}
 		Play play = MOVING.get(state.id);
-		if (play == null) {
-			return 0F;
-		}
-		long now = Util.getNanos();
-		return Math.max(fingers(play.before, seconds(play.beforeStarted, now), strength(play.before, play.beforeStarted, play.beforeStopped, now)),
-			fingers(play.emote, seconds(play.started, now), strength(play.emote, play.started, play.stopped, now)));
-	}
-
-	private static float fingers(@Nullable Emote emote, float seconds, float amount) {
-		if (emote == null || amount <= 0F) {
-			return 0F;
-		}
-		BODY.pose(emote, seconds, 0F, 0F);
-		return BODY.fingers * amount;
+		return play != null && !state.isSpectator && play.seen(Util.getNanos());
 	}
 
 	// --- the wheel and its key ---
 
-	/** What is on the wheel, at most {@link #WHEEL}. */
+	/** What is on the wheel, at most {@link #WHEEL}. Emotes that are newer than the saved wheel join it, but not the ones that were taken off. */
 	public static List<Emote> wheel() {
 		String text = ClientSettings.pick("emoteWheel");
 		if (text.isEmpty()) {
 			return FIRST_WHEEL;
 		}
-		if (!text.equals(wheelText)) {
+		String known = ClientSettings.pick("emotesKnown");
+		if (!text.equals(wheelText) || !known.equals(knownText)) {
 			wheelText = text;
+			knownText = known;
 			List<Emote> found = new ArrayList<>();
 			for (String id : text.split(",")) {
 				Emote emote = Emote.byId(id);
 				if (emote != null && !found.contains(emote) && found.size() < WHEEL) {
+					found.add(emote);
+				}
+			}
+			List<String> old = List.of((known.isEmpty() ? FIRST_KNOWN : known).split(","));
+			for (Emote emote : Emote.ALL) {
+				if (!old.contains(emote.id()) && !found.contains(emote) && found.size() < WHEEL) {
 					found.add(emote);
 				}
 			}
@@ -460,11 +454,12 @@ public final class Emotes {
 			}
 			next.add(emote);
 		}
+		ClientSettings.pick("emotesKnown", String.join(",", Emote.ALL.stream().map(Emote::id).toList()));
 		ClientSettings.pick("emoteWheel", next.isEmpty() ? NONE : String.join(",", next.stream().map(Emote::id).toList()));
 		return true;
 	}
 
-	/** The key that opens the wheel, or starts and stops the emote while there is only one. */
+	/** The key that opens the wheel. */
 	public static int key() {
 		String text = ClientSettings.pick("emoteKey");
 		if (!text.equals(keyText)) {

@@ -1,17 +1,23 @@
 package com.bananaos.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -21,11 +27,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Small friends that follow the players who use Banana Client. They are only drawn: the mobs are never added to the
+ * Small friends that follow the players who use Banana Client, lie in their arms or wait where they were set down. They are only drawn: the mobs are never added to the
  * world, so nothing can hit, target or count them, and the server doesn't know about them.
  */
 public final class Pets {
@@ -36,10 +44,24 @@ public final class Pets {
 	/** Pets further away than this aren't drawn, and those of players a bit further away don't exist. */
 	private static final double SEEN = 48;
 	private static final int MOST = 24;
+	/** Further away than this your pet comes back by itself, and a place further away from its player can't be right. */
+	private static final double TOO_FAR = 48;
+	private static final double FAR = 64;
+	private static final double REACH = 4.5;
+	/** How the game calls the everyday sound of a mob, the best one first. */
+	private static final String[] SOUNDS = {"ambient", "ambient_without_item", "ambient_land", "idle", "idle_air", "idle_ground", "happy", "pollinate", "squish_small"};
+	private static final Component NOWHERE = Component.literal("Look at a block with room on top for your pet");
+	private static final Component AWAY = Component.literal("Your pet is too far away to pet");
+	private static final Component BUSY = Component.literal("You can't hold your pet right now");
 
 	/** How a pet gets around. */
 	public enum Moves {
 		WALK, HOP, FLY
+	}
+
+	/** Where a pet is. */
+	enum Place {
+		FOLLOW, ARMS, GROUND
 	}
 
 	/** A mob that can be a pet. */
@@ -55,6 +77,9 @@ public final class Pets {
 		final boolean bright;
 		private final EntityType<?> type;
 		private boolean broken;
+		@Nullable
+		private SoundEvent sound;
+		private boolean soundKnown;
 
 		private Kind(String id, String name, Moves moves, float tall, float wide, boolean bright, EntityType<?> type) {
 			this.id = id;
@@ -69,6 +94,22 @@ public final class Pets {
 		/** What its normal size has to be multiplied with to be as big as a pet may be. */
 		float limit() {
 			return Math.min(HIGHEST / Math.max(this.tall, this.type.getHeight()), WIDEST / Math.max(this.wide * 0.7F, this.type.getWidth()));
+		}
+
+		/** What it says when it is petted, or null when there is nothing nice. */
+		@Nullable
+		SoundEvent sound() {
+			if (!this.soundKnown) {
+				this.soundKnown = true;
+				String who = this.id.equals("mooshroom") ? "cow" : this.id;
+				for (int i = 0; i < SOUNDS.length && this.sound == null; i++) {
+					ResourceLocation found = ResourceLocation.withDefaultNamespace("entity." + who + "." + SOUNDS[i]);
+					if (BuiltInRegistries.SOUND_EVENT.containsKey(found)) {
+						this.sound = SoundEvent.createVariableRangeEvent(found);
+					}
+				}
+			}
+			return this.sound;
 		}
 
 		public boolean isBroken() {
@@ -116,7 +157,15 @@ public final class Pets {
 	public static final List<Kind> ALL = new ArrayList<>();
 	private static final Map<String, Kind> BY_ID = new HashMap<>();
 	private static final Map<UUID, PetLife> LIVES = new HashMap<>();
+	/** Those in somebody's arms or petted by them, by the number of that player in this world. Empty most of the time. */
+	private static final Int2ObjectOpenHashMap<PetLife> HELD = new Int2ObjectOpenHashMap<>();
 	private static int lastId = -1_000_000;
+	/** Where your own pet should be. It gets there as soon as it can. */
+	private static Place place = Place.FOLLOW;
+	/** Where you set it down: x, y, z and the way it faces. Never changed, only replaced. */
+	private static double @Nullable [] spot;
+	@Nullable
+	private static Level spotLevel;
 	/** Set when something went wrong that isn't the fault of one kind. */
 	private static boolean off;
 	private static String sizeText = "";
@@ -238,6 +287,213 @@ public final class Pets {
 		return Float.isFinite(share) ? Mth.clamp(share, SMALLEST, 1F) : 1F;
 	}
 
+	// --- where your own pet is ---
+
+	/** Where it is or goes to, for {@link Looks}. */
+	static String placeName() {
+		return place == Place.FOLLOW || picked() == null ? "" : place.name();
+	}
+
+	/** Where it stands in the world and the way it faces, or null while it is with you. */
+	static double @Nullable [] shownSpot() {
+		return place == Place.GROUND && picked() != null ? spot : null;
+	}
+
+	/** Your pet as it is in the world, or null. */
+	@Nullable
+	private static PetLife yours() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (off || player == null || picked() == null) {
+			return null;
+		}
+		PetLife life = LIVES.get(player.getUUID());
+		return life == null || life.kind.broken ? null : life;
+	}
+
+	/** Whether the keys are for the pet right now. With a cat on they are for the cat, unless you hold the pet or look at it. */
+	private static boolean isMeant() {
+		PetLife life = yours();
+		return life != null && (place == Place.ARMS || !CatLife.hasCat() || isLookedAt(life));
+	}
+
+	private static boolean isLookedAt(PetLife life) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && life.isShown() && !life.isHopping() && !life.isHeld() && life.mob.level() == player.level() && CatLife.looksAt(player, life.looks());
+	}
+
+	/** Has it follow you again. */
+	private static void follow() {
+		place = Place.FOLLOW;
+		spot = null;
+		spotLevel = null;
+	}
+
+	/** Makes room in your arms for the cat. */
+	static void letGo() {
+		if (place == Place.ARMS) {
+			follow();
+		}
+	}
+
+	/** Picks your pet up, or lets it follow you again. Returns whether the key was for the pet. */
+	public static boolean pickUp() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null || !isMeant()) {
+			return false;
+		}
+		if (place == Place.ARMS) {
+			follow();
+		} else if (!PetLife.canHold(player)) {
+			Compat.hint(BUSY);
+		} else {
+			follow();
+			CatLife.letGo();
+			place = Place.ARMS;
+		}
+		return true;
+	}
+
+	/** Sets your pet down on the block you look at, or calls it back. Returns whether the key was for the pet. */
+	public static boolean setDown() {
+		Minecraft minecraft = Minecraft.getInstance();
+		LocalPlayer player = minecraft.player;
+		if (player == null || !isMeant()) {
+			return false;
+		}
+		if (place == Place.GROUND) {
+			follow();
+			return true;
+		}
+		Vec3 found = CatLife.seat(player.level(), minecraft.hitResult);
+		if (found == null) {
+			Compat.hint(NOWHERE);
+			return true;
+		}
+		place = Place.GROUND;
+		// It turns around to look at you.
+		spot = new double[] {found.x, found.y, found.z, Math.toDegrees(Mth.atan2(player.getZ() - found.z, player.getX() - found.x)) - 90};
+		spotLevel = player.level();
+		return true;
+	}
+
+	/** Pets your pet, wherever it is. Returns whether the key was for the pet. */
+	public static boolean pet() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		PetLife life = yours();
+		if (player == null || life == null || !isMeant()) {
+			return false;
+		}
+		if (!life.isShown() || life.mob.distanceToSqr(player) > (REACH + 1) * (REACH + 1)) {
+			Compat.hint(AWAY);
+		} else {
+			life.pet();
+			HELD.put(player.getId(), life);
+		}
+		return true;
+	}
+
+	/**
+	 * A right click on your pet. One that was set down always gets it. While it follows you or lies in your arms that only
+	 * counts with empty hands, or it would be in the way when you eat, shoot or build.
+	 */
+	public static boolean petLookedAt() {
+		Minecraft minecraft = Minecraft.getInstance();
+		LocalPlayer player = minecraft.player;
+		PetLife life = yours();
+		if (player == null || life == null) {
+			return false;
+		}
+		if (place != Place.GROUND && (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty() || isUseful(player, minecraft.hitResult))) {
+			return false;
+		}
+		// Doors and the like still work with a pet in the arms.
+		boolean inArms = life.isHeld() && place == Place.ARMS && (minecraft.hitResult == null || minecraft.hitResult.getType() == HitResult.Type.MISS);
+		if (!inArms && !isLookedAt(life)) {
+			return false;
+		}
+		life.pet();
+		HELD.put(player.getId(), life);
+		return true;
+	}
+
+	/** Whether a click with empty hands does something there, like opening a chest or trading. */
+	private static boolean isUseful(LocalPlayer player, @Nullable HitResult hit) {
+		return hit != null && (hit.getType() == HitResult.Type.ENTITY || hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK && player.level().getBlockState(block.getBlockPos()).hasBlockEntity());
+	}
+
+	/** Brings your pet back when it can't be where it should be. */
+	private static void check(LocalPlayer you, ClientLevel level) {
+		if (place == Place.FOLLOW) {
+			return;
+		}
+		Kind kind = picked();
+		if (kind == null || kind.broken || place == Place.ARMS && !PetLife.canHold(you)) {
+			follow();
+		} else if (place == Place.GROUND) {
+			double[] at = spot;
+			if (at == null || spotLevel != level || you.distanceToSqr(at[0], at[1], at[2]) > TOO_FAR * TOO_FAR || CatLife.gone(level, at[0], at[1], at[2])) {
+				follow();
+			}
+		}
+	}
+
+	// --- in the arms ---
+
+	/** The pet a player holds or pets, or null. */
+	@Nullable
+	private static PetLife held(int player) {
+		PetLife life = off || HELD.isEmpty() ? null : HELD.get(player);
+		if (life == null || life.kind.broken) {
+			return null;
+		}
+		LocalPlayer you = Minecraft.getInstance().player;
+		// Turned off a moment ago, while the game is paused.
+		return you != null && you.getId() == player && picked() == null ? null : life;
+	}
+
+	/** How much of a player's pet is in their arms, from 0 to 1. */
+	static float inArms(int player) {
+		PetLife life = held(player);
+		return life == null ? 0F : life.inArms(Cosmetics.partialTick());
+	}
+
+	/** How much a player is petting their pet, from 0 to 1. */
+	static float petted(int player) {
+		PetLife life = held(player);
+		return life == null ? 0F : life.petted(Cosmetics.partialTick());
+	}
+
+	/** Draws the pet in a player's arms, on their model. */
+	static void onPlayer(PlayerModel model, PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state) {
+		PetLife life = held(state.id);
+		if (life == null || !life.isHeld()) {
+			return;
+		}
+		try {
+			PoseStack body = new PoseStack();
+			body.last().set(pose.last());
+			model.body.translateAndRotate(body);
+			// Sneaking tips the body over, but not all of the pet with it.
+			life.drawHeld(body, collector, camera(), light, Cosmetics.partialTick(), state.isCrouching ? model.body.xRot * 0.7F : 0F, false);
+		} catch (RuntimeException e) {
+			life.kind.broke(e);
+		}
+	}
+
+	/** Draws the pet in your own arms as you see it yourself. */
+	static void firstPerson(PoseStack pose, SubmitNodeCollector collector, int light) {
+		LocalPlayer you = Minecraft.getInstance().player;
+		PetLife life = you == null ? null : held(you.getId());
+		if (life == null) {
+			return;
+		}
+		try {
+			life.drawHeld(pose, collector, camera(), light, Cosmetics.partialTick(), 0F, true);
+		} catch (RuntimeException e) {
+			life.kind.broke(e);
+		}
+	}
+
 	// --- in the world ---
 
 	/** Every game tick while in a world. */
@@ -248,6 +504,7 @@ public final class Pets {
 			return;
 		}
 		try {
+			check(minecraft.player, level);
 			LIVES.values().forEach(life -> life.wanted = false);
 			Vec3 you = minecraft.player.position();
 			List<Player> owners = new ArrayList<>();
@@ -260,6 +517,7 @@ public final class Pets {
 				owners.sort((a, b) -> Double.compare(a.distanceToSqr(you), b.distanceToSqr(you)));
 				owners = owners.subList(0, MOST);
 			}
+			HELD.clear();
 			for (Player owner : owners) {
 				tick(owner, level);
 			}
@@ -291,8 +549,20 @@ public final class Pets {
 			LIVES.put(owner.getUUID(), life);
 		}
 		life.wanted = true;
+		Place wanted = switch (looks.petPlace()) {
+			case "ARMS" -> Place.ARMS;
+			case "GROUND" -> Place.GROUND;
+			default -> Place.FOLLOW;
+		};
+		double[] seat = looks.petSpot();
+		if (wanted == Place.GROUND && (seat == null || owner.distanceToSqr(seat[0], seat[1], seat[2]) > FAR * FAR)) {
+			wanted = Place.FOLLOW;
+		}
 		try {
-			life.tick(owner, allowed(looks.petSize()));
+			life.tick(owner, allowed(looks.petSize()), wanted, seat);
+			if (life.needsArms()) {
+				HELD.put(owner.getId(), life);
+			}
 		} catch (RuntimeException e) {
 			kind.broke(e);
 		}
@@ -300,16 +570,18 @@ public final class Pets {
 
 	private static void turnOff(RuntimeException why) {
 		off = true;
-		LIVES.clear();
+		left();
 		ClientSettings.LOGGER.warn("Banana Client: something went wrong with the pets, so they are off until the next start", why);
 	}
 
 	/** Called when you left the world. */
 	static void left() {
 		LIVES.clear();
+		HELD.clear();
+		follow();
 	}
 
-	/** Draws every pet, yours and those of others. */
+	/** Draws every pet that isn't in somebody's arms, yours and those of others. */
 	public static void inWorld(PoseStack pose, SubmitNodeCollector collector, Vec3 camera) {
 		if (off || LIVES.isEmpty()) {
 			return;
@@ -318,10 +590,11 @@ public final class Pets {
 		try {
 			float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 			CameraRenderState view = camera();
+			PetLife yours = minecraft.options.getCameraType().isFirstPerson() ? yours() : null;
 			for (PetLife life : LIVES.values()) {
-				if (!life.kind.broken && life.mob.level() == minecraft.level && life.isShown() && life.mob.distanceToSqr(camera) < SEEN * SEEN) {
+				if (!life.kind.broken && life.mob.level() == minecraft.level && life.isShown() && !life.isHeld() && life.mob.distanceToSqr(camera) < SEEN * SEEN) {
 					try {
-						life.draw(pose, collector, view, camera, partial);
+						life.draw(pose, collector, view, camera, partial, life == yours);
 					} catch (RuntimeException e) {
 						life.kind.broke(e);
 					}

@@ -1,7 +1,6 @@
 package com.bananaos.client;
 
 import java.util.List;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jetbrains.annotations.Nullable;
@@ -19,10 +18,8 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 
 	private static final float PI = (float) Math.PI;
 
-	public static final List<Emote> ALL = List.of(new Emote("take_the_l", "Take the L", "music", 0F, Emote::takeTheL));
+	public static final List<Emote> ALL = List.of(new Emote("take_the_l", "Hold This L", "person", 0F, Emote::takeTheL), new Emote("banana_split", "Banana Split", "music", 0F, Emote::bananaSplit));
 
-	/** Pointing finger and thumb, each as x, y, z and the size, seen from the middle of the fist. Together they are an L for whoever looks at the player. */
-	public static final float[][] FINGERS = {{-1.3F, -6.3F, -3F, 1.5F, 6.9F, 1.4F}, {-1.3F, -0.9F, -3.05F, 5.9F, 1.5F, 1.4F}};
 	/** From the shoulder to the middle of the fist. */
 	private static final float FIST = 8F;
 
@@ -48,13 +45,15 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 		public float in;
 		/** Swings it away from the body; the other way around while it points up. */
 		public float out;
-		/** Moves where it is attached, down. */
+		/** Moves where it is attached: away from the body, and down. */
+		public float x;
 		public float y;
 
 		void clear() {
 			this.forward = 0F;
 			this.in = 0F;
 			this.out = 0F;
+			this.x = 0F;
 			this.y = 0F;
 		}
 
@@ -62,6 +61,13 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 			this.forward = forward;
 			this.in = in;
 			this.out = out;
+		}
+
+		/** Holds an arm out to the side, from 0 for hanging down to PI for straight up, without cutting into the head. */
+		void raise(float out, float forward) {
+			this.set(forward, 0F, out);
+			this.x = 1.15F * (1F - (float) Math.cos(out));
+			this.y = -0.6F * (1F - (float) Math.cos(out));
 		}
 
 		void turn(Quaternionf turn, float side) {
@@ -104,8 +110,6 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 		/** Takes the right hand from where the arm is to a spot in front of the head, from 0 to 1. */
 		float reach;
 		final Vector3f spot = new Vector3f();
-		/** How much of the pointing finger and the thumb is out, from 0 to 1. */
-		public float fingers;
 		/** How much the head still looks where the player looks. */
 		float follow;
 
@@ -134,7 +138,7 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 			this.fall = this.spin = this.tip = 0F;
 			this.bend = this.twist = this.side = 0F;
 			this.nod = this.headTurn = this.headTip = this.headZ = 0F;
-			this.sink = this.reach = this.fingers = 0F;
+			this.sink = this.reach = 0F;
 			this.follow = 0.4F;
 		}
 
@@ -145,6 +149,13 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 			this.nod += lookX * this.follow;
 			this.headTurn += lookY * this.follow;
 			this.solve();
+		}
+
+		/** Moves the hips to its left while both feet stay where they are. */
+		private void hips(float left) {
+			this.x += left;
+			this.rightLeg.out += left / 12F;
+			this.leftLeg.out -= left / 12F;
 		}
 
 		private void solve() {
@@ -176,7 +187,7 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 			Quaternionf turn = this.turned[RIGHT_ARM];
 			Quaternionf rest = new Quaternionf(turn);
 			// Comes to the front with the arm, so the arm passes the cheek.
-			shoulder.add(this.corner.set(-1.1F, -0.6F, -2F).mul(this.reach).rotate(this.upper));
+			shoulder.add(this.corner.set(-1.4F, -1.2F, -3.1F).mul(this.reach).rotate(this.upper));
 			Vector3f target = new Vector3f(this.spot).rotate(this.turned[HEAD]).add(this.at[HEAD]).sub(shoulder);
 			// The arm hangs beside the shoulder's middle, so that is taken off, better each time.
 			for (int i = 0; i < 4; i++) {
@@ -199,7 +210,7 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 		}
 
 		private void limb(int part, Limb limb, float side, float x, float y, Quaternionf by) {
-			this.place(part, side * x, y + limb.y, 0F, by);
+			this.place(part, side * (x + limb.x), y + limb.y, 0F, by);
 			limb.turn(this.turned[part], side);
 			this.turned[part].premul(by);
 		}
@@ -213,11 +224,6 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 			}
 			return lowest;
 		}
-	}
-
-	/** Where the fingers are, in pixels: at the fist, but turned like the head, so they always read the same. */
-	public static Matrix4f hand(Vector3f arm, Quaternionf armTurn, Quaternionf headTurn, boolean slim, float size) {
-		return new Matrix4f().translation(new Vector3f(slim ? -0.5F : -1F, FIST, 0F).rotate(armTurn).add(arm)).rotate(headTurn).scale(size);
 	}
 
 	// --- timing ---
@@ -243,58 +249,138 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 		return 4F * x * (1F - x);
 	}
 
+	/** Follows moments and values, one after the other, and stands still for an instant at each. The last value has to be the first one again. */
+	private static float keys(float at, float[] track) {
+		for (int i = 2; i < track.length; i += 2) {
+			if (at < track[i]) {
+				return track[i - 1] + (track[i + 1] - track[i - 1]) * ease(at, track[i - 2], track[i]);
+			}
+		}
+		return track[track.length - 1];
+	}
+
 	// --- the emotes ---
 
-	/** Seconds for one hop, at 135 beats a minute. */
-	private static final float BEAT = 60F / 135F;
-	/** When the hopping starts, after the hand went up. */
-	private static final float READY = 0.62F;
+	/** Both emotes repeat after this many beats. */
+	private static final float PHRASE = 8F;
 
-	/** An L at the forehead while hopping from leg to leg. After six kicks it leans in and wiggles for two beats, and starts over. */
+	/** Seconds for a beat of the taunt, at 116 beats a minute. */
+	private static final float TAUNT_BEAT = 60F / 116F;
+	/** When the taunt begins, after the hand went up. */
+	private static final float READY = 0.6F;
+	/** Which leg it stands on: 1 is the left one. */
+	private static final float[] WEIGHT = {0F, 0F, 0.4F, 1F, 0.95F, 1F, 1.4F, -1F, 1.95F, -1F, 2.4F, 1F, 2.9F, 1F, 3.35F, 0F, 8F, 0F};
+	/** The heel that is free taps twice. */
+	private static final float[] RIGHT_HEEL = {0F, 0F, 0.12F, 0F, 0.42F, 1F, 0.6F, 0.45F, 0.8F, 1F, 1.15F, 0F, 2.12F, 0F, 2.42F, 1F, 2.6F, 0.45F, 2.8F, 1F, 3.2F, 0F, 8F, 0F};
+	private static final float[] LEFT_HEEL = {0F, 0F, 1.12F, 0F, 1.42F, 1F, 1.6F, 0.45F, 1.8F, 1F, 2.15F, 0F, 8F, 0F};
+	private static final float[] NO_NO = {0F, 0F, 3.6F, 0F, 3.9F, 1F, 4.25F, -1F, 4.6F, 1F, 4.95F, -0.8F, 5.25F, 0F, 8F, 0F};
+
+	/** A flat hand on the forehead, as if it can't believe how bad you are: sways and taps, leans back, says no, shimmies and bows. */
 	private static void takeTheL(float t, Body b) {
-		b.follow = 0.25F;
-		// Winds up: ducks, swings the arm back, and slaps the L to the forehead.
+		b.follow = 0.2F;
+		// Winds up: ducks, swings the arm back, and slaps the hand to the forehead.
 		float duck = during(t, 0F, 0.17F, 0.2F, 0.42F);
-		float raise = ease(t, 0.18F, 0.46F);
-		float slap = hop(t, 0.42F, 0.62F);
-		b.spot.set(-3.2F, -7.1F, -5.9F);
-		b.reach = raise;
-		b.fingers = ease(t, 0.3F, 0.48F);
+		float slap = hop(t, 0.4F, 0.62F);
+		b.reach = ease(t, 0.18F, 0.44F);
 
-		float beats = Math.max(0F, (t - READY) / BEAT);
-		float bar = beats % 8F;
-		float in = beats % 1F;
-		float go = ease(t, READY - 0.12F, READY + 0.2F);
-		float wiggle = during(bar, 5.9F, 6.3F, 7.6F, 8F) * go;
-		// Kicks quickly, holds it a moment and pulls back. Above 0 it is the right leg.
-		float kick = during(in, 0F, 0.34F, 0.5F, 0.97F) * go * (1F - wiggle);
-		float side = (int) beats % 2 == 0 ? kick : -kick;
-		float right = Math.max(0F, side);
-		float left = Math.max(0F, -side);
-		float air = hop(in, 0F, 0.52F) * go;
-		float land = hop(in, 0.48F, 1F) * go;
-		float shake = sin(beats * PI * 2F) * wiggle;
+		float beats = Math.max(0F, (t - READY) / TAUNT_BEAT);
+		float at = beats % PHRASE;
+		// The head and the free arm come a bit later than the hips.
+		float late = Math.max(0F, beats - 0.14F) % PHRASE;
+		float go = ease(t, READY - 0.05F, READY + 0.3F);
+		float weight = keys(at, WEIGHT);
+		float lateWeight = keys(late, WEIGHT);
+		float right = keys(at, RIGHT_HEEL);
+		float left = keys(at, LEFT_HEEL);
+		float lean = during(at, 3.05F, 3.55F, 4.95F, 5.35F);
+		float no = keys(at, NO_NO);
+		// A bit further out while the head turns under it.
+		b.spot.set(-1.2F, -6.8F, -5.9F - 0.8F * Math.abs(no));
+		float shimmy = during(at, 5.1F, 5.4F, 6.25F, 6.55F);
+		float shake = sin(at * PI * 4F) * shimmy;
+		float bow = during(at, 6.45F, 6.95F, 7.3F, 7.85F);
+		float lateBow = during(late, 6.45F, 6.95F, 7.3F, 7.85F);
+		float dip = 0.5F - 0.5F * (float) Math.cos(at * PI * 2F);
 
-		b.lift = 2.3F * air * (1F - 0.6F * wiggle);
-		b.sink = 1.5F * duck + 1.15F * land + 0.8F * wiggle;
-		b.x = 1.7F * side + 1.2F * shake;
-		b.z = -1.2F * wiggle;
-		b.tip = 0.08F * side;
-		b.spin = 0.16F * sin(bar * PI / 4F) * go * (1F - wiggle);
-		b.rightLeg.set(0.34F * right - 0.16F * left + 0.12F * duck, 0F, 0.05F + 0.86F * right - 0.03F * left + 0.12F * wiggle);
-		b.leftLeg.set(0.34F * left - 0.16F * right + 0.12F * duck, 0F, 0.05F + 0.86F * left - 0.03F * right + 0.12F * wiggle);
+		b.sink = 1.6F * duck + go * (0.75F * dip * (1F - bow) + 0.7F * shimmy + 0.5F * bow);
+		b.rightLeg.set(0.62F * right - 0.34F * bow + 0.1F * lean, 0F, 0.1F + 0.1F * right + 0.05F * shimmy);
+		b.leftLeg.set(0.62F * left + 0.1F * bow + 0.1F * lean, 0F, 0.1F + 0.1F * left + 0.05F * shimmy);
+		b.hips(2.1F * weight - 1.1F * shake);
+		b.rightLeg.y = -0.3F * right;
+		b.leftLeg.y = -0.3F * left;
+		b.fall = -0.1F * lean;
+		b.spin = -0.12F * lateWeight + 0.18F * bow;
 
-		b.side = 0.21F * side + 0.17F * shake;
-		b.twist = -0.16F * side + 0.12F * shake - 0.12F * duck;
-		b.bend = 0.3F * duck - 0.07F * slap + 0.07F * land + 0.24F * wiggle - 0.05F * air;
-		b.headTip = -0.48F * side - 0.34F * shake;
-		b.headTurn = 0.14F * side - 0.1F * shake;
-		b.nod = 0.22F * duck - 0.2F * slap + 0.1F * land - 0.1F * air - 0.14F * wiggle;
+		b.side = -0.2F * weight + 0.12F * shake;
+		b.twist = -0.2F * duck + 0.1F * weight + 0.34F * shake;
+		b.bend = 0.32F * duck - 0.12F * slap - 0.4F * lean + 0.12F * shimmy + 0.62F * bow;
+		b.headTip = 0.3F * lateWeight - 0.12F * shake + 0.12F * lean;
+		b.headTurn = 0.42F * no - 0.1F * lateWeight - 0.2F * shake;
+		b.nod = 0.2F * duck - 0.24F * slap + go * 0.12F * (0.5F - 0.5F * (float) Math.cos((at - 0.14F) * PI * 2F)) + 0.12F * lean + 0.2F * lateBow;
 
 		b.rightArm.set(-0.75F * duck, 0F, 0.1F);
-		// The other arm swings along, and goes back to the hip for the wiggle.
-		float pump = side * (1F - wiggle);
-		b.leftArm.set(0.4F * duck + 0.85F * pump - 0.42F * wiggle, 0.25F * Math.max(0F, pump), 0.1F + go * (0.3F + 0.35F * left) + 0.22F * wiggle);
-		b.leftArm.y = -0.5F * land * go;
+		// The other hand is on the hip, and swings open wide for the bow.
+		float open = during(late, 6.35F, 6.8F, 7.35F, 7.9F);
+		float hip = go * (1F - open);
+		b.leftArm.set(-0.5F * duck + 0.42F * hip + 0.25F * open, 0.95F * hip, 0.1F + 0.22F * hip + 1.25F * open - 0.05F * lateWeight);
+		b.leftArm.y = -0.7F * shake - 0.4F * dip * go;
+	}
+
+	/** Seconds for a beat of the banana, at 128 beats a minute. */
+	private static final float BANANA_BEAT = 60F / 128F;
+	/** Bends to its left and right like a banana, and springs over the middle. */
+	private static final float[] CURVE = {0F, 0F, 0.45F, 1F, 0.75F, 0.85F, 1.35F, -1F, 1.7F, -0.85F, 2.3F, 1F, 2.65F, 0.85F, 3.05F, 0F, 8F, 0F};
+	/** The arms over the head come off like a peel, one after the other, and bounce at the end. */
+	private static final float[] RIGHT_PEEL = {0F, 0F, 2.9F, 0F, 3.1F, -0.05F, 3.55F, 1F, 3.8F, 0.82F, 4.05F, 0.93F, 6.7F, 0.93F, 7.35F, 0F, 8F, 0F};
+	private static final float[] LEFT_PEEL = {0F, 0F, 3.8F, 0F, 4F, -0.05F, 4.45F, 1F, 4.7F, 0.82F, 4.95F, 0.93F, 6.7F, 0.93F, 7.35F, 0F, 8F, 0F};
+	/** Slips on the peel, nearly falls over twice, and gets up again. */
+	private static final float[] SLIP = {0F, 0F, 4.95F, 0F, 5.35F, 1F, 5.7F, 0.72F, 6.05F, 0.95F, 6.6F, 0F, 8F, 0F};
+	private static final float[] ROCK = {0F, 0F, 5F, 0F, 5.35F, 0.7F, 5.75F, -1F, 6.15F, 0.8F, 6.6F, 0F, 8F, 0F};
+
+	/** Bends like a banana, peels itself, slips on the peel, and spins back into shape. */
+	private static void bananaSplit(float t, Body b) {
+		b.follow = 0.2F;
+		float beats = t / BANANA_BEAT;
+		float at = beats % PHRASE;
+		float late = Math.max(0F, beats - 0.16F) % PHRASE;
+		float curve = keys(at, CURVE);
+		float lateCurve = keys(late, CURVE);
+		float rightPeel = keys(at, RIGHT_PEEL);
+		float leftPeel = keys(at, LEFT_PEEL);
+		float slip = keys(at, SLIP);
+		float lateSlip = keys(late, SLIP);
+		float rock = keys(at, ROCK);
+		float peeling = during(at, 3F, 3.3F, 4.6F, 5F);
+		float duck = during(at, 6.55F, 6.85F, 6.9F, 7.1F);
+		float air = hop(at, 6.98F, 7.72F);
+		float land = hop(at, 7.68F, 8F);
+		float dip = 0.5F - 0.5F * (float) Math.cos(at * PI * 2F);
+		float wave = sin(at * PI * 2F) * peeling;
+
+		b.lift = 4.5F * air;
+		b.spin = PI * 2F * ease(at, 6.85F, 7.85F) + 0.25F * wave;
+		b.sink = 0.9F * dip * (1F - slip) * (1F - air) + 1.6F * duck + 1.3F * land;
+		b.tip = 0.1F * curve + 0.1F * rock;
+		b.side = -0.58F * curve - 0.22F * rock + 0.1F * wave;
+		b.fall = -0.55F * slip;
+		b.z = -3.5F * slip;
+		b.bend = 0.2F * slip + 0.3F * duck - 0.1F * air;
+		b.twist = 0.3F * rock;
+
+		float wide = 0.17F + 0.8F * air;
+		// The legs do a split in the air. One leg shoots out to the front, the other one stays below.
+		b.rightLeg.set(1.15F * slip, 0F, wide + 0.12F * slip);
+		b.leftLeg.set(-0.62F * slip + 0.3F * duck, 0F, wide);
+		b.hips(2.4F * curve + 1.2F * wave);
+
+		b.headTip = -0.2F * lateCurve - 0.25F * rock;
+		b.headTurn = 0.55F * (during(at, 2.95F, 3.3F, 3.7F, 4F) - during(at, 3.9F, 4.25F, 4.6F, 4.9F)) - 0.25F * rock;
+		b.nod = 0.35F * lateSlip + 0.1F * dip - 0.15F * air;
+
+		// Both arms flail in circles while it slips.
+		float flail = during(at, 5F, 5.3F, 6.2F, 6.65F);
+		float circle = (at - 5F) * PI * 2F;
+		b.rightArm.raise(PI - 0.08F - 0.4F * Math.max(0F, lateCurve) - 2.2F * rightPeel + flail * (0.4F + 0.8F * sin(circle)), flail * 1.1F * (float) Math.cos(circle));
+		b.leftArm.raise(PI - 0.08F - 0.4F * Math.max(0F, -lateCurve) - 2.2F * leftPeel + flail * (0.4F - 0.8F * sin(circle)), -flail * 1.1F * (float) Math.cos(circle));
 	}
 }

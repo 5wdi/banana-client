@@ -2,6 +2,7 @@ package com.bananaos.screen;
 
 import com.bananaos.Ui;
 import com.bananaos.client.ClientSettings;
+import com.bananaos.client.Compat;
 import com.bananaos.client.Emote;
 import com.bananaos.client.Emotes;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -14,18 +15,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
-/** All the emotes, which of them are on the wheel, and the key that opens it. While there is only one it gets a stage of its own. */
+/** All the emotes, which of them are on the wheel, and the key that opens it. */
 final class EmotesPage extends Page {
 	private static final String CARD = "client.emotes.play.";
 	private static final String STAR = "client.emotes.star.";
 	private static final float CARD_HEIGHT = 92;
+	private static final float TALLEST = 136;
+	private static final float TIPS_HEIGHT = 72;
 	private static final float NARROWEST = 104;
 	private static final long FULL_TIME = 2500;
 	private static final Component KEY_NAME = Component.literal("Open the emote wheel");
-	private static final Component KEY_ONE = Component.literal("Start and stop it");
-	private static final Component DO_IT = Component.literal("Do it");
-	private static final Component STOPS = Component.literal("It stops when you move");
-	private static final Component SEEN = Component.literal("Others with Banana Client see it too");
+	private static final Component STAR_TIP = Component.literal("The star puts an emote on the wheel or takes it off");
+	private static final Component STOPS = Component.literal("Moving stops it. Others with Banana Client see it too");
 	private static final Component LOOPS = Component.literal("Until you move");
 	private static final Component FULL = Component.literal("The wheel is full");
 
@@ -42,6 +43,10 @@ final class EmotesPage extends Page {
 	private long drawnAt;
 	/** Somebody tried to put a ninth emote on the wheel until then. */
 	private long fullUntil;
+	/** Says which key opens the wheel, made again when that changes. */
+	@Nullable
+	private Component press;
+	private int pressKey;
 
 	EmotesPage(BananaClientScreen screen) {
 		super(screen);
@@ -54,17 +59,16 @@ final class EmotesPage extends Page {
 	@Override
 	void draw(float x, float y, float w, float h, BananaClientScreen.Colors c, long now) {
 		this.drawnAt = now;
-		if (Emote.ALL.size() == 1) {
-			this.drawStage(x, y, w, h, c, now);
-			return;
-		}
 		float previewW = Math.max(132, Math.min(230, w * 0.34F));
 		float gridW = w - previewW - 24 - BananaClientScreen.GAP;
 		float gridH = h - BananaClientScreen.KEY_ROW - 12;
 		int columns = Math.max(1, (int) ((gridW + BananaClientScreen.GAP) / (NARROWEST + BananaClientScreen.GAP)));
 		float cardW = (gridW - BananaClientScreen.GAP * (columns - 1)) / columns;
 		int rows = (Emote.ALL.size() + columns - 1) / columns;
-		float step = CARD_HEIGHT + BananaClientScreen.GAP;
+		// Bigger as long as they all fit in one row, and the rest of the room is for the tips.
+		boolean tips = rows == 1 && gridH >= CARD_HEIGHT + TIPS_HEIGHT + BananaClientScreen.GAP + 24;
+		float cardH = rows > 1 ? CARD_HEIGHT : Math.max(CARD_HEIGHT, Math.min(TALLEST, gridH - 24 - (tips ? TIPS_HEIGHT + BananaClientScreen.GAP : 0)));
+		float step = cardH + BananaClientScreen.GAP;
 
 		List<Emote> wheel = Emotes.wheel();
 		Emote pointedAt = null;
@@ -72,14 +76,17 @@ final class EmotesPage extends Page {
 		for (int i = 0; i < Emote.ALL.size(); i++) {
 			Emote emote = Emote.ALL.get(i);
 			float cardY = y + 12 + i / columns * step - this.screen.scroll;
-			if (cardY + CARD_HEIGHT > y - 20 && cardY < y + gridH + 20) {
-				this.drawCard(emote, wheel.contains(emote), x + 12 + i % columns * (cardW + BananaClientScreen.GAP), cardY, cardW, this.screen.appeared(now, Math.min(i, 12) + 1), c);
+			if (cardY + cardH > y - 20 && cardY < y + gridH + 20) {
+				this.drawCard(emote, wheel.contains(emote), x + 12 + i % columns * (cardW + BananaClientScreen.GAP), cardY, cardW, cardH, this.screen.appeared(now, Math.min(i, 12) + 1), c);
 				if (this.screen.isHovered(CARD + emote.id()) || this.screen.isHovered(STAR + emote.id())) {
 					pointedAt = emote;
 				}
 			}
 		}
 		this.screen.endScroll(x, y, gridW + 24, gridH, c);
+		if (tips) {
+			this.drawTips(x + 12, y + 12 + step, gridW, this.screen.appeared(now, Emote.ALL.size() + 1), c);
+		}
 		if (pointedAt != null) {
 			this.show(pointedAt);
 		}
@@ -89,46 +96,19 @@ final class EmotesPage extends Page {
 		Ui.opacity(this.screen.opacity);
 	}
 
-	/** The only emote, as big as there is room. */
-	private void drawStage(float x, float y, float w, float h, BananaClientScreen.Colors c, long now) {
-		float left = x + 12;
-		float wide = w - 24;
-		float high = h - BananaClientScreen.KEY_ROW - 24 - BananaClientScreen.GAP;
-		float appeared = this.screen.appeared(now, 1);
-		Ui.opacity(this.screen.opacity * appeared);
-		float top = y + 12 + (1F - appeared) * 22;
-		Ui.card(left, top, wide, high, 12, c.card(), c.line());
-		// Lights over the floor, in the beat of the emote.
-		float middle = left + wide * 0.3F;
-		float beat = 1F - (now - this.shownAt + 268) % 444 / 444F;
-		Ui.clip(left + 1, top + 1, wide - 2, high - 2);
-		Ui.glow(middle - 1, top + high * 0.5F, 2, 2, 1, Math.min(wide * 0.34F, high * 0.6F), Ui.alpha(BananaClientScreen.YELLOW, 0.2F + 0.14F * beat));
-		float sway = (float) Math.sin(now / 884.0 * Math.PI) * wide * 0.12F;
-		Ui.glow(middle + sway, top + high - 14, 2, 2, 1, high * 0.3F, Ui.alpha(BananaClientScreen.ORANGE, 0.3F));
-		Ui.glow(middle - sway, top + high - 14, 2, 2, 1, high * 0.3F, Ui.alpha(BananaClientScreen.YELLOW, 0.26F));
-		float floor = Math.min(wide * 0.4F, high * 0.62F);
-		Ui.round(middle - floor / 2, top + high - 20, floor, 8, 4, Ui.alpha(BananaClientScreen.YELLOW, 0.22F + 0.25F * beat));
-		Ui.unclip();
-
-		float textX = left + wide * 0.56F;
-		float textW = left + wide - 14 - textX;
-		// The lines below the name go first when it gets low.
-		boolean roomy = high > 130;
-		float textY = top + high / 2 - (roomy ? 52 : 26);
-		Ui.text(Ui.Type.SUBTITLE, Ui.fit(Ui.Type.SUBTITLE, this.texts.get(this.shown.id()).name, textW), textX, textY + 8, c.text());
-		if (roomy) {
-			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, STOPS, textW), textX, textY + 33, c.muted());
-			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, SEEN, textW), textX, textY + 50, c.muted());
+	/** What there is to know, in the room below the emotes. */
+	private void drawTips(float x, float y, float w, float appeared, BananaClientScreen.Colors c) {
+		int key = Emotes.key();
+		if (this.press == null || key != this.pressKey) {
+			this.pressKey = key;
+			this.press = Component.literal(key == 0 ? "Pick a key for the wheel below" : "Press " + Compat.key(key).getDisplayName().getString() + " while you play to open the wheel");
 		}
-		float buttonW = Ui.textWidth(Ui.Type.STRONG, DO_IT) + 32;
-		this.screen.pill("client.emotes.do", DO_IT, textX + buttonW, textY + (roomy ? 70 : 26), true, c, () -> {
-			Emotes.play(this.shown);
-			this.screen.onClose();
-		});
-		this.screen.drawKey("client.emotes.key", KEY_ONE, Emotes.key(), this.asksKey(), left, y + h - 12 - BananaClientScreen.KEY_ROW, wide, this.screen.appeared(now, 2), c, () -> this.asking = !this.asking, null);
-		float playerH = high - 22;
-		this.drawPlayer(middle, top + 6, Math.min(wide * 0.54F, playerH * 0.85F), playerH, appeared, now);
-		Ui.opacity(this.screen.opacity);
+		Ui.opacity(this.screen.opacity * appeared);
+		y += (1F - appeared) * 22;
+		Ui.card(x, y, w, TIPS_HEIGHT, 12, c.card(), c.line());
+		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, this.press, w - 28), x + 14, y + 18, c.text());
+		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, STAR_TIP, w - 28), x + 14, y + 39, c.muted());
+		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, STOPS, w - 28), x + 14, y + 57, c.muted());
 	}
 
 	/** Your player doing the shown emote. The game draws it by itself, so it can't fade or grow along with the window. */
@@ -146,10 +126,9 @@ final class EmotesPage extends Page {
 		}
 	}
 
-	private void drawCard(Emote emote, boolean starred, float x, float y, float w, float appeared, BananaClientScreen.Colors c) {
+	private void drawCard(Emote emote, boolean starred, float x, float y, float w, float h, float appeared, BananaClientScreen.Colors c) {
 		String id = CARD + emote.id();
 		Texts texts = this.texts.get(emote.id());
-		float h = CARD_HEIGHT;
 		float glow = this.screen.button(id, texts.name, x, y, w, h, () -> {
 			this.show(emote);
 			Emotes.play(emote);
@@ -169,17 +148,19 @@ final class EmotesPage extends Page {
 		int fill = Ui.over(Ui.over(c.card(), Ui.alpha(BananaClientScreen.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F))), Ui.alpha(c.text(), 0.04F * glow));
 		Ui.card(x, y, w, h, 12, fill, Ui.over(Ui.over(c.window(), c.line()), Ui.alpha(c.accent(), 0.65F * lit + 0.2F * glow)));
 
-		float tile = 36;
+		float tile = 36 + (h - CARD_HEIGHT) * 0.5F;
+		float tileY = y + 10 + (h - CARD_HEIGHT) * 0.2F;
+		float icon = tile * 0.56F;
 		float tileX = x + (w - tile) / 2;
-		Ui.pushScale(x + w / 2, y + 10 + tile / 2, 1F + 0.07F * glow);
-		Ui.round(tileX, y + 10, tile, tile, 11, c.tile());
+		Ui.pushScale(x + w / 2, tileY + tile / 2, 1F + 0.07F * glow);
+		Ui.round(tileX, tileY, tile, tile, 11, c.tile());
 		if (lit > 0.01F) {
-			Ui.gradient(tileX, y + 10, tile, tile, 11, Ui.alpha(BananaClientScreen.YELLOW, lit), Ui.alpha(BananaClientScreen.ORANGE, lit));
+			Ui.gradient(tileX, tileY, tile, tile, 11, Ui.alpha(BananaClientScreen.YELLOW, lit), Ui.alpha(BananaClientScreen.ORANGE, lit));
 		}
-		Ui.symbol(emote.symbol(), tileX + 8, y + 18, 20, Ui.over(c.accent(), Ui.alpha(BananaClientScreen.DARK_TEXT, lit)));
+		Ui.symbol(emote.symbol(), tileX + (tile - icon) / 2, tileY + (tile - icon) / 2, icon, Ui.over(c.accent(), Ui.alpha(BananaClientScreen.DARK_TEXT, lit)));
 		Ui.pop();
-		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, texts.name, w - 12), x + w / 2, y + 59, c.text());
-		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, texts.length, w - 12), x + w / 2, y + 77, c.muted());
+		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, texts.name, w - 12), x + w / 2, y + h - 33, c.text());
+		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, texts.length, w - 12), x + w / 2, y + h - 15, c.muted());
 
 		float middleX = starX + starSize / 2;
 		float middleY = y + 5 + starSize / 2;

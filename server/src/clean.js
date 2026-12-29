@@ -52,13 +52,17 @@ export function cleanLooks(from) {
 		place: text(from.place, 32),
 		pet: text(from.pet, 32),
 		petSize: number(from.petSize, 0, 4, 1),
+		petPlace: text(from.petPlace, 32),
 		emote: text(from.emote, 32),
 		emoteNumber: whole(from.emoteNumber, 2 ** 31 - 1),
 		totem: text(from.totem, 32),
 		kill: text(from.kill, 32),
 	};
-	if (Array.isArray(from.spot) && from.spot.length === 4 && from.spot.every((each) => Number.isFinite(each) && Math.abs(each) <= 4e7)) {
-		looks.spot = from.spot;
+	for (const name of ["spot", "petSpot"]) {
+		const spot = from[name];
+		if (Array.isArray(spot) && spot.length === 4 && spot.every((each) => Number.isFinite(each) && Math.abs(each) <= 4e7)) {
+			looks[name] = spot;
+		}
 	}
 	return looks;
 }

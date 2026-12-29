@@ -185,8 +185,16 @@ public final class CatLife {
 			return false;
 		}
 		held = !held;
+		if (held) {
+			Pets.letGo();
+		}
 		tick();
 		return true;
+	}
+
+	/** Makes room in your arms for the pet: the cat goes back onto your head. */
+	static void letGo() {
+		held = false;
 	}
 
 	/** Sits the cat down on the block you look at, or calls it back. Returns whether it did. */
@@ -214,9 +222,9 @@ public final class CatLife {
 		return true;
 	}
 
-	/** The top of the block someone looks at, if there is room for a cat. */
+	/** The top of the block someone looks at, if there is room for a cat or a pet. */
 	@Nullable
-	private static Vec3 seat(Level level, @Nullable HitResult hit) {
+	static Vec3 seat(Level level, @Nullable HitResult hit) {
 		if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK) {
 			return null;
 		}
@@ -261,18 +269,19 @@ public final class CatLife {
 
 	/** Pets the cat when it sits right where you look. */
 	public static boolean petLookedAt() {
-		Minecraft minecraft = Minecraft.getInstance();
-		LocalPlayer player = minecraft.player;
+		LocalPlayer player = Minecraft.getInstance().player;
 		if (!hasCat() || YOURS.to != Place.GROUND || hopping() || player == null || player.level() != world) {
 			return false;
 		}
+		return looksAt(player, new AABB(YOURS.spot.x - 0.3, YOURS.spot.y, YOURS.spot.z - 0.3, YOURS.spot.x + 0.3, YOURS.spot.y + 0.75, YOURS.spot.z + 0.3)) && pet();
+	}
+
+	/** Whether you look at something within reach, with nothing in between. */
+	static boolean looksAt(LocalPlayer player, AABB box) {
+		HitResult between = Minecraft.getInstance().hitResult;
 		Vec3 eyes = player.getEyePosition();
-		Vec3 end = eyes.add(player.getViewVector(1F).scale(REACH));
-		Vec3 hit = new AABB(YOURS.spot.x - 0.3, YOURS.spot.y, YOURS.spot.z - 0.3, YOURS.spot.x + 0.3, YOURS.spot.y + 0.75, YOURS.spot.z + 0.3).clip(eyes, end).orElse(null);
-		if (hit == null || minecraft.hitResult != null && minecraft.hitResult.getType() != HitResult.Type.MISS && minecraft.hitResult.getLocation().distanceTo(eyes) < hit.distanceTo(eyes)) {
-			return false;
-		}
-		return pet();
+		Vec3 hit = box.clip(eyes, eyes.add(player.getViewVector(1F).scale(REACH))).orElse(null);
+		return hit != null && (between == null || between.getType() == HitResult.Type.MISS || between.getLocation().distanceTo(eyes) >= hit.distanceTo(eyes));
 	}
 
 	/** Starts the next hop when it is time for one. A hop is always finished first. */
@@ -300,7 +309,7 @@ public final class CatLife {
 		if (hopping()) {
 			return;
 		}
-		if (YOURS.to == Place.GROUND && !held && player != null && gone(player.level())) {
+		if (YOURS.to == Place.GROUND && !held && player != null && gone(player.level(), YOURS.spot.x, YOURS.spot.y, YOURS.spot.z)) {
 			hop(Place.HEAD, now);
 		} else if (held != (YOURS.to == Place.ARMS)) {
 			hop(held ? Place.ARMS : Place.HEAD, now);
@@ -309,9 +318,9 @@ public final class CatLife {
 		}
 	}
 
-	/** Whether the block it sat on isn't there anymore. */
-	private static boolean gone(Level level) {
-		BlockPos below = BlockPos.containing(YOURS.spot.x, YOURS.spot.y - 0.05, YOURS.spot.z);
+	/** Whether the block below a seat isn't there anymore. */
+	static boolean gone(Level level, double x, double y, double z) {
+		BlockPos below = BlockPos.containing(x, y - 0.05, z);
 		return level.hasChunkAt(below) && level.getBlockState(below).getCollisionShape(level, below).isEmpty();
 	}
 

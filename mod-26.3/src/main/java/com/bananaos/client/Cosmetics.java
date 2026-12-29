@@ -62,6 +62,7 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		if (state.isInvisible || minecraft.player == null) {
 			return;
 		}
+		Pets.onPlayer(this.getParentModel(), pose, collector, light, state);
 		if (state.id != minecraft.player.getId()) {
 			OtherCats.onPlayer(this.getParentModel(), pose, collector, light, state);
 			return;
@@ -209,19 +210,19 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		return new Matrix4f().translation(IN_ARMS.x / 16F, IN_ARMS.y / 16F, IN_ARMS.z / 16F).rotateY(-PI / 2);
 	}
 
-	/** Bends a player's arms around the cat. An arm with something in the hand keeps doing its own thing. */
+	/** Bends a player's arms around the cat or the pet. An arm with something in the hand keeps doing its own thing. */
 	public static void bendArms(PlayerModel model, AvatarRenderState state) {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (state.isInvisible || minecraft.player == null) {
 			return;
 		}
 		CatLife.Cat cat = state.id != minecraft.player.getId() ? OtherCats.of(state.id) : CatLife.hasCat() ? CatLife.YOURS : null;
-		if (cat == null) {
-			return;
-		}
-		float amount = cat.at(CatLife.Place.ARMS);
-		float petting = cat.petted();
-		if (amount <= 0F && petting <= 0F) {
+		float pet = Pets.inArms(state.id);
+		float petPetting = Pets.petted(state.id);
+		// While one of them makes room for the other, the arms stay where they are.
+		float amount = Math.min(1F, (cat == null ? 0F : cat.at(CatLife.Place.ARMS)) + pet);
+		float petting = cat == null ? 0F : cat.petted();
+		if (amount <= 0F && petting <= 0F && petPetting <= 0F) {
 			return;
 		}
 		boolean right = state.mainArm == HumanoidArm.RIGHT;
@@ -230,19 +231,18 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		bend(model.rightArm, model, -1, right ? main : amount);
 		bend(model.leftArm, model, 1, right ? amount : main);
 		if (petting > 0F) {
-			petWithArm(cat, model, petting, right);
+			float shoulder = cat.at(CatLife.Place.SHOULDER);
+			// It takes the hand on the other side to reach a shoulder.
+			petWithArm(model, petting, shoulder > 0.5F ? cat.side == 1 : right, cat.at(CatLife.Place.HEAD), shoulder, cat.at(CatLife.Place.ARMS), cat.at(CatLife.Place.GROUND));
+		}
+		if (petPetting > 0F) {
+			petWithArm(model, petPetting, right, 0F, 0F, pet, 1F - pet);
 		}
 	}
 
-	/** One hand goes over the cat's fur, wherever it is. */
-	private static void petWithArm(CatLife.Cat cat, PlayerModel model, float amount, boolean right) {
+	/** One hand goes over the fur of the cat or the pet, wherever it is. The last four say how much of it is where. */
+	private static void petWithArm(PlayerModel model, float amount, boolean useRight, float head, float shoulder, float arms, float ground) {
 		float stroke = Mth.sin(clock() * 7F);
-		float head = cat.at(CatLife.Place.HEAD);
-		float shoulder = cat.at(CatLife.Place.SHOULDER);
-		float arms = cat.at(CatLife.Place.ARMS);
-		float ground = cat.at(CatLife.Place.GROUND);
-		// It takes the hand on the other side to reach a shoulder.
-		boolean useRight = shoulder > 0.5F ? cat.side == 1 : right;
 		ModelPart arm = useRight ? model.rightArm : model.leftArm;
 		int side = useRight ? -1 : 1;
 		float up = -2.75F * head - 2.2F * shoulder - 1.25F * arms - 0.95F * ground;
@@ -252,12 +252,13 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		arm.zRot = mix(arm.zRot, 0.15F * side * head, amount);
 	}
 
-	/** Moves your own hand in front of your eyes while it pets a cat that isn't in your arms. */
+	/** Moves your own hand in front of your eyes while it pets a cat or a pet that isn't in your arms. */
 	public static void petWithHand(PoseStack pose, int side) {
-		float amount = CatLife.hasCat() ? CatLife.petted() * (1F - CatLife.YOURS.at(CatLife.Place.ARMS)) : 0F;
+		float cat = CatLife.hasCat() ? CatLife.petted() * (1F - CatLife.YOURS.at(CatLife.Place.ARMS)) : 0F;
+		float amount = Math.max(cat, petPetting() * (1F - petInYourArms()));
 		if (amount > 0F) {
 			float stroke = Mth.sin(clock() * 7F);
-			float up = 1F - CatLife.YOURS.at(CatLife.Place.GROUND);
+			float up = cat > 0F ? 1F - CatLife.YOURS.at(CatLife.Place.GROUND) : 0F;
 			pose.translate(side * (-0.22F + 0.12F * stroke) * amount, (0.12F + 0.25F * up + 0.03F * stroke) * amount, -0.12F * amount);
 		}
 	}
@@ -277,38 +278,66 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		void draw(PoseStack pose, HumanoidArm arm);
 	}
 
-	/** How much of the way the cat is into your arms, from 0 to 1. What you hold goes out of sight meanwhile. */
+	/** How much of the way the cat or the pet is into your arms, from 0 to 1. What you hold goes out of sight meanwhile. */
 	public static float inYourArms() {
+		return Math.min(1F, catInYourArms() + petInYourArms());
+	}
+
+	private static float catInYourArms() {
 		return CatLife.hasCat() ? CatLife.YOURS.at(CatLife.Place.ARMS) : 0F;
 	}
 
-	/** Whether the cat is in the way of the player's own empty hand. */
-	public static boolean handsFull() {
-		return CatLife.hasCat() && CatLife.YOURS.at(CatLife.Place.ARMS) > 0F;
+	private static float petInYourArms() {
+		Minecraft minecraft = Minecraft.getInstance();
+		return minecraft.player == null ? 0F : Pets.inArms(minecraft.player.getId());
 	}
 
-	/** The cat in your arms as you see it yourself. It comes up from below the screen and looks at you. */
+	private static float petPetting() {
+		Minecraft minecraft = Minecraft.getInstance();
+		return minecraft.player == null ? 0F : Pets.petted(minecraft.player.getId());
+	}
+
+	/** Whether the cat or the pet is in the way of the player's own empty hand. */
+	public static boolean handsFull() {
+		return inYourArms() > 0F;
+	}
+
+	/** The cat or the pet in your arms as you see it yourself. It comes up from below the screen and looks at you. */
 	public static void firstPerson(PoseStack pose, SubmitNodeCollector collector, int light, HumanoidArm main, float swing, Arm arm) {
 		if (!handsFull()) {
 			return;
 		}
-		if (firstPersonCat == null) {
-			firstPersonCat = new CatBody();
-		}
-		CatBody cat = firstPersonCat;
-		float clock = clock();
-		cat.move(clock, mood(CatLife.YOURS, clock, true));
+		float cats = catInYourArms();
+		float pets = petInYourArms();
+		float petting = Math.max(cats > 0F ? CatLife.petted() : 0F, pets > 0F ? petPetting() : 0F);
 		pose.pushPose();
-		view(pose, CatLife.YOURS.at(CatLife.Place.ARMS));
+		view(pose, inYourArms());
 		for (HumanoidArm each : HumanoidArm.values()) {
 			pose.pushPose();
-			viewArm(pose, each == HumanoidArm.RIGHT ? -1 : 1, each == main ? swing : 0F, each == main ? CatLife.petted() : 0F);
+			viewArm(pose, each == HumanoidArm.RIGHT ? -1 : 1, each == main ? swing : 0F, each == main ? petting : 0F);
 			arm.draw(pose, each);
 			pose.popPose();
 		}
-		pose.mulPose(inArms().scale(ARMS_SIZE));
-		cat.submit(pose, collector, CatBody.Coat.yours(), clock, light, OverlayTexture.NO_OVERLAY);
 		pose.popPose();
+		if (cats > 0F) {
+			if (firstPersonCat == null) {
+				firstPersonCat = new CatBody();
+			}
+			CatBody cat = firstPersonCat;
+			float clock = clock();
+			cat.move(clock, mood(CatLife.YOURS, clock, true));
+			pose.pushPose();
+			view(pose, cats);
+			pose.mulPose(inArms().scale(ARMS_SIZE));
+			cat.submit(pose, collector, CatBody.Coat.yours(), clock, light, OverlayTexture.NO_OVERLAY);
+			pose.popPose();
+		}
+		if (pets > 0F) {
+			pose.pushPose();
+			view(pose, pets);
+			Pets.firstPerson(pose, collector, light);
+			pose.popPose();
+		}
 	}
 
 	/** From your eyes to a player's body that is further away and lower than your own, so the cat is on the screen. */

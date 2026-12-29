@@ -5,6 +5,7 @@ import com.bananaos.client.CatLife;
 import com.bananaos.client.ClientSettings;
 import com.bananaos.client.Compat;
 import com.bananaos.client.Modules;
+import com.bananaos.client.Pets;
 import com.bananaos.screen.BananaClientScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyboardHandler;
@@ -45,13 +46,13 @@ abstract class KeyboardHandlerMixin {
 		}
 	}
 
-	/** Right shift opens and closes the Banana Client menu while playing, and U or another key picks up the cat. Holding one down counts once. */
+	/** Right shift opens and closes the Banana Client menu while playing, and U or another key picks up the cat or the pet. Holding one down counts once. */
 	@Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
 	private void bananaos$clientMenu(long window, int action, KeyEvent event, CallbackInfo ci) {
 		if (action == InputConstants.PRESS && event.key() == ClientSettings.catKey && window == this.minecraft.getWindow().handle()
 			&& this.minecraft.level != null && this.minecraft.player != null && (this.minecraft.screen == null || this.minecraft.screen instanceof BananaClientScreen menu && !menu.isTyping()) && this.minecraft.getOverlay() == null) {
 			// It works in the menu too, so you can see it on the player there.
-			if (!CatLife.pickUp()) {
+			if (!Pets.pickUp() && !CatLife.pickUp()) {
 				Compat.hint(BananaOs.text("client.cat.none"));
 			}
 			return;

@@ -14,9 +14,11 @@ import org.jspecify.annotations.Nullable;
  * @param cat id of the cat's module, like "jakes_cat"
  * @param place where the cat is: HEAD, SHOULDER, ARMS or GROUND
  * @param spot x, y, z and the way it faces while the cat is on the ground, or null
+ * @param petPlace where the pet is: empty while it follows, ARMS or GROUND
+ * @param petSpot the same as spot, for a pet that was set down
  * @param emoteNumber goes up with every emote, so the same one can be started again
  */
-public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String pet, float petSize, String emote, int emoteNumber, String totem, String kill) {
+public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String pet, float petSize, String petPlace, double @Nullable [] petSpot, String emote, int emoteNumber, String totem, String kill) {
 	/** What you are wearing yourself, right now. */
 	public static Looks mine() {
 		String cat = "";
@@ -24,7 +26,7 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 			cat = module.isOn() ? module.id : cat;
 		}
 		return new Looks(cat, Modules.CAT_LIGHTS.chosen(), Modules.CAT_TWINKLE.chosen(), Modules.CAT_EARS.isOn(), CatLife.placeName(), CatLife.shownSpot(),
-			ClientSettings.pick("pet"), Pets.size(), Emotes.current(), Emotes.number(),
+			ClientSettings.pick("pet"), Pets.size(), Pets.placeName(), Pets.shownSpot(), Emotes.current(), Emotes.number(),
 			Modules.TOTEM_POPS.isOn() ? Modules.TOTEM_EFFECT.shown().getString() : "", Modules.KILL_EFFECTS.isOn() ? Modules.KILL_EFFECT.shown().getString() : "");
 	}
 
@@ -54,15 +56,11 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 		json.addProperty("twinkle", this.twinkle);
 		json.addProperty("ears", this.ears);
 		json.addProperty("place", this.place);
-		if (this.spot != null) {
-			com.google.gson.JsonArray spot = new com.google.gson.JsonArray();
-			for (double each : this.spot) {
-				spot.add(Math.round(each * 100) / 100.0);
-			}
-			json.add("spot", spot);
-		}
+		spot(json, "spot", this.spot);
 		json.addProperty("pet", this.pet);
 		json.addProperty("petSize", this.petSize);
+		json.addProperty("petPlace", this.petPlace);
+		spot(json, "petSpot", this.petSpot);
 		json.addProperty("emote", this.emote);
 		json.addProperty("emoteNumber", this.emoteNumber);
 		json.addProperty("totem", this.totem);
@@ -72,18 +70,32 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 
 	/** Reads what somebody else sent. Never trust it: everything is cut to size, and anything missing is nothing. */
 	public static Looks fromJson(JsonObject json) {
-		double[] spot = null;
-		if (json.has("spot") && json.get("spot").isJsonArray() && json.getAsJsonArray("spot").size() == 4) {
-			spot = new double[4];
-			for (int i = 0; i < 4; i++) {
-				spot[i] = json.getAsJsonArray("spot").get(i).getAsDouble();
-				if (!Double.isFinite(spot[i]) || Math.abs(spot[i]) > 40_000_000) {
-					throw new JsonParseException("No such place");
-				}
+		return new Looks(text(json, "cat"), Math.max(0, Math.min(3, whole(json, "lights"))), Math.max(0, Math.min(2, whole(json, "twinkle"))), json.has("ears") && json.get("ears").getAsBoolean(), text(json, "place"), spot(json, "spot"),
+			text(json, "pet"), json.has("petSize") && Float.isFinite(json.get("petSize").getAsFloat()) ? json.get("petSize").getAsFloat() : 1F, text(json, "petPlace"), spot(json, "petSpot"), text(json, "emote"), whole(json, "emoteNumber"), text(json, "totem"), text(json, "kill"));
+	}
+
+	private static void spot(JsonObject json, String name, double @Nullable [] spot) {
+		if (spot != null) {
+			com.google.gson.JsonArray numbers = new com.google.gson.JsonArray();
+			for (double each : spot) {
+				numbers.add(Math.round(each * 100) / 100.0);
+			}
+			json.add(name, numbers);
+		}
+	}
+
+	private static double @Nullable [] spot(JsonObject json, String name) {
+		if (!json.has(name) || !json.get(name).isJsonArray() || json.getAsJsonArray(name).size() != 4) {
+			return null;
+		}
+		double[] spot = new double[4];
+		for (int i = 0; i < 4; i++) {
+			spot[i] = json.getAsJsonArray(name).get(i).getAsDouble();
+			if (!Double.isFinite(spot[i]) || Math.abs(spot[i]) > 40_000_000) {
+				throw new JsonParseException("No such place");
 			}
 		}
-		return new Looks(text(json, "cat"), Math.max(0, Math.min(3, whole(json, "lights"))), Math.max(0, Math.min(2, whole(json, "twinkle"))), json.has("ears") && json.get("ears").getAsBoolean(), text(json, "place"), spot,
-			text(json, "pet"), json.has("petSize") && Float.isFinite(json.get("petSize").getAsFloat()) ? json.get("petSize").getAsFloat() : 1F, text(json, "emote"), whole(json, "emoteNumber"), text(json, "totem"), text(json, "kill"));
+		return spot;
 	}
 
 	private static String text(JsonObject json, String name) {
