@@ -1,0 +1,18 @@
+{
+	"name": "banana-client-online",
+	"version": "1.0.0",
+	"description": "The small server behind Banana Client's cosmetics, friends and giveaways",
+	"private": true,
+	"type": "module",
+	"license": "MIT",
+	"scripts": {
+		"deploy": "npx --yes wrangler@4 deploy",
+		"dev": "npx --yes wrangler@4 dev"
+	},
+	"cloudflare": {
+		"bindings": {
+			"ADMINS": { "description": "Who can make giveaways: Minecraft names with commas between, like `Steve, Alex`" },
+			"ONLINE": { "description": "Keeps the connections, friends and giveaways. Leave it as it is." }
+		}
+	}
+}

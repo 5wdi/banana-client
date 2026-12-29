@@ -2,6 +2,7 @@ package com.bananaos.mixin;
 
 import com.bananaos.client.Capes;
 import com.bananaos.client.Cosmetics;
+import com.bananaos.client.Emotes;
 import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Adds the cosmetics to players; {@link Cosmetics} only draws them on yourself. */
+/** Adds the cosmetics to players who use Banana Client, and their capes. */
 @Mixin(AvatarRenderer.class)
 abstract class AvatarRendererMixin<T extends Avatar & ClientAvatarEntity> extends LivingEntityRenderer<T, AvatarRenderState, PlayerModel> {
 	private AvatarRendererMixin(EntityRendererProvider.Context context, PlayerModel model, float shadow) {
@@ -29,5 +30,6 @@ abstract class AvatarRendererMixin<T extends Avatar & ClientAvatarEntity> extend
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
 	private void bananaos$looks(T player, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		Capes.wear(player, state);
+		Emotes.extracted(state);
 	}
 }

@@ -165,7 +165,7 @@ public class BananaClientScreen extends PcScreen {
 		if (this.settings != null) {
 			this.drawSettings(this.settings, x, y, w, h, c, now);
 		} else if (OnlineAsk.needed()) {
-			this.solid(0, 0, Ui.width() + 1, Ui.height() + 1);
+			this.cover();
 			Ui.round(x, y, w, h, RADIUS, 0x90000000);
 			OnlineAsk.draw(this, x, y, w, h, c, now);
 		}
@@ -229,7 +229,12 @@ public class BananaClientScreen extends PcScreen {
 		}
 		Ui.avatar(x + 18, bottom + 6, 34);
 		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, Ui.username(), SIDEBAR - 82), x + 64, bottom + 15, c.text);
-		Ui.text(Ui.Type.CAPTION, BananaOs.text("client.online"), x + 64, bottom + 32, c.muted);
+		boolean online = Online.connected();
+		Ui.text(Ui.Type.CAPTION, BananaOs.text(online ? "client.online" : "client.offline"), x + 64, bottom + 32, c.muted);
+		if (!online) {
+			Ui.round(x + 41, bottom + 31, 9, 9, 4.5F, 0xFF8A8A90);
+			return;
+		}
 		float beat = now % 1800 / 1800F;
 		Ui.round(x + 41 + 4.5F - 4.5F - 5 * beat, bottom + 31 - 5 * beat, 9 + 10 * beat, 9 + 10 * beat, 4.5F + 5 * beat, Ui.alpha(0x2FBF5B, 0.5F * (1F - beat)));
 		Ui.round(x + 41, bottom + 31, 9, 9, 4.5F, 0xFF2FBF5B);
@@ -339,6 +344,7 @@ public class BananaClientScreen extends PcScreen {
 		if (this.typing != field) {
 			if (field != null) {
 				this.search(false);
+				this.clearFocus();
 			}
 			this.typing = field;
 			Compat.typing(this, field != null);
@@ -865,7 +871,13 @@ public class BananaClientScreen extends PcScreen {
 
 	/** Whether the next key belongs to this menu, as part of a search or as a new key for something. */
 	public boolean isTyping() {
-		return this.askingKey || this.askingModuleKey || this.askingOption != null || this.searching || this.typing != null;
+		return this.askingKey || this.askingModuleKey || this.askingOption != null || this.searching || this.typing != null || this.askingEmotes() != null;
+	}
+
+	/** The emotes page while it waits for a new key, or null. */
+	@Nullable
+	private EmotesPage askingEmotes() {
+		return ClientSettings.tab == Module.Tab.EMOTES && this.pages.get(Module.Tab.EMOTES) instanceof EmotesPage page && page.asksKey() ? page : null;
 	}
 
 	private void move(float mouseX, float mouseY) {
@@ -928,6 +940,11 @@ public class BananaClientScreen extends PcScreen {
 
 	@Override
 	protected boolean onKey(KeyEvent event) {
+		EmotesPage emotes = this.askingEmotes();
+		if (emotes != null) {
+			emotes.pressed(event);
+			return true;
+		}
 		if (this.askingKey || this.askingModuleKey || this.askingOption != null) {
 			this.setAskedKey(event);
 			return true;

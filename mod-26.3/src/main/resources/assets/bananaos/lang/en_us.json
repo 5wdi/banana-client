@@ -3,6 +3,7 @@
 	"bananaos.client": "Banana Client",
 	"bananaos.client.version": "Version %s",
 	"bananaos.client.online": "Online",
+	"bananaos.client.offline": "Offline",
 	"bananaos.client.light": "White mode",
 	"bananaos.client.off": "Turn all off",
 	"bananaos.client.off.sure": "Click again",

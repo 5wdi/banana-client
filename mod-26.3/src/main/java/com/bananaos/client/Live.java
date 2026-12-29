@@ -41,6 +41,7 @@ public final class Live {
 		if (player == null || minecraft.level == null) {
 			if (playing) {
 				Pets.left();
+				OtherCats.left();
 				Emotes.left();
 				Effects.left();
 			}

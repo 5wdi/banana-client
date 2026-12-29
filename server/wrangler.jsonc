@@ -1,0 +1,16 @@
+{
+	"name": "banana-client-online",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-01",
+	"workers_dev": true,
+	"observability": { "enabled": false }, // No logs about players.
+	"keep_vars": true,
+	"vars": {
+		// Who can make giveaways: Minecraft names or uuids with commas between, like "Steve, Alex"
+		"ADMINS": ""
+	},
+	"durable_objects": {
+		"bindings": [{ "name": "ONLINE", "class_name": "Online" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Online"] }]
+}

@@ -149,6 +149,11 @@ public abstract class PcScreen extends Screen {
 		this.add("", Component.empty(), x, y, w, h, null, null);
 	}
 
+	/** Takes away everything reported so far, for a question on top that has to be answered first. */
+	protected void cover() {
+		this.areas.clear();
+	}
+
 	protected void draggable(String id, float x, float y, float w, float h, Drag drag) {
 		this.add(id, Component.empty(), x, y, w, h, null, drag);
 	}
