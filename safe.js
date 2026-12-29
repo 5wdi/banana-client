@@ -1,9 +1,10 @@
 // The file check and the download picker.
 {
-  const VERSION = "1.11.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
+  const VERSION = "2.0.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
   // Update these when a new version comes out: SHA-256 of each file.
-  const NOW = [["1.21.11", "9f324efec60818c4001fcdb8781453c6640cb22933aa6d4de2c2a9cb93179102", 596675], ["26.3", "be43cff97d1ef3fc663b43d503e4344ad49ef295d13d76edacbe17acc3048c35", 622656]];
+  const NOW = [["1.21.10", "c501c310c7afbdb885f7b3965afb887cf66e1c0854a1df2a53e9570b820f889f", 706679], ["1.21.11", "1fb6c797107df72f1ba2f0505bd2fd38808093b83664540f841378a64e74d39a", 789861], ["26.2", "9a2066c2f31f5bb5fadb81bd8bd97f72f3a5f2e9f5db6f5dcbfc2993494f518c", 776970], ["26.3", "16860a42cbf58681a3343f3eb828d024dc123951a200c16d0c2402e3d4856cfd", 816048]];
   const OLD = {
+    "9f324efec60818c4001fcdb8781453c6640cb22933aa6d4de2c2a9cb93179102": "1.11.0 for 1.21.11, just the menu", "be43cff97d1ef3fc663b43d503e4344ad49ef295d13d76edacbe17acc3048c35": "1.11.0 for 26.3, just the menu",
     "2d2df92db8285707d9f57c6034eaaa719bad02d19aeea8fbd48d4f37576968cc": "1.10.0 for 1.21.11", "2ef58834059e70ed85524495dacbd231f7ee78cbc04c18aaf4cd25191e503c8c": "1.10.0 for 26.3", "bb7218dbaa5de97929d4b4bb67223f73b465592d1d8539d1e6a06438fe7b3f41": "1.10.0 for 1.21.11, just the menu", "b4b9cd8a3fa27aa7b65a222fb39cfcd472b864df230fe6a952b71ef1bdfb6fd3": "1.10.0 for 26.3, just the menu",
     "e8ded285fb63043f57c4ab365f704bb07358837364e882627634eaac8a0c0d8b": "1.9.0 for 1.21.11", "23c4b09f50440290460a3fbb6295966d1a05d6af33569395e941adff5a785e8a": "1.9.0 for 26.3", "134e8b0034df4e47139f28a3ca7afdb09a3ce7b04727080f1961a7d7b08e16c9": "1.9.0 for 1.21.11, just the menu", "05ce01b490deb35dc52524c3650405c9b0d0283cec98376f6febbbdf9a803e5b": "1.9.0 for 26.3, just the menu",
     "17b1b31ad723a793f525532d2604b6c05afd8c6931f740118cb6c73c66d198be": "1.8.0 for 1.21.11", "5a271c2d6556578512b6ca5f97f8aff0d03e0ef079638ff3344d12af4d995160": "1.8.0 for 26.3", "fd25fdf2e996807d0920382f69bad91ce9b521c00a2b2b1b3e3bdcd21f8c913a": "1.8.0 for 1.21.11, just the menu", "d25b3b44b4e21fd5bdab446829bb4dea38ecaf760b92df236475d392e24058d8": "1.8.0 for 26.3, just the menu",
@@ -17,8 +18,8 @@
 
   // --- what the mod does ---
   $("#facts").innerHTML = [
-    ["wifi", "It never goes online", "There's no internet code in it, so it has no way to send anything."],
-    ["shield", "It never touches your login", "It asks Minecraft for your name and your skin so it can show them. It never asks for the login token, which is what a RAT wants."],
+    ["wifi", "It asks before it goes online", "Friends, giveaways and seeing each other's cats and pets need our server. The menu asks you once, and you can say no. Then it only reads one small file from this website, for your Discord status."],
+    ["shield", "It never touches your login", "It asks Minecraft for your name and your skin so it can show them. It never asks for the login token, which is what a RAT wants. If you go online, it shows who you are with the key Minecraft uses to sign chat."],
     ["layout", "It saves one file", "Your menu settings go in config/bananaos-client.json. You can open it in Notepad and read it."],
     ["keyboard", "Your keys stay in the game", "Keystrokes lights up while a key is down. It doesn't save or send what you press."]
   ].map(([i, t, d]) => `<div class="glass"><span class="tile"><i class="i i-${i}"></i></span><b>${t}</b><p>${d}</p></div>`).join("");
@@ -45,7 +46,7 @@
     const n = Math.min(count, 420); wall.innerHTML = Array.from({length: n}, (_, i) => `<i${bad.includes(i) ? ' class="hit"' : ""}></i>`).join("");
     $("#walltext").textContent = text;
   };
-  tiles(181, [], "Banana Client 1.11.0 for 1.21.11: all 181 code files looked at, nothing found");
+  tiles(244, [], "Drop a file in, and every code file in it becomes one tile");
 
   async function unpack(bytes) { // reads a .jar, which is a zip
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = [];
@@ -95,6 +96,7 @@
         tiles(found.classes, [...found.bad], `${file.name}: ${found.classes} code file${found.classes === 1 ? "" : "s"} looked at, ${found.bad.size ? `something found in ${found.bad.size}` : "nothing found"}`);
         LOOK.forEach(([name], i) => { const h = [...found.hits[i]]; rows.push(line(i + 1, name, h.length ? h.slice(0, 3).join(", ") + (h.length > 3 ? ` and ${h.length - 3} more` : "") : "None found", h.length)); });
         rows.push(line(8, "Programs packed inside", [...found.programs].join(", ") || "None found", found.programs.size), line(9, "Web addresses", [...found.urls].slice(0, 6).join(", ") || "None"), line(10, "Looked through", `${found.classes} code file${found.classes === 1 ? "" : "s"}`));
+        if (real) rows.push(make("p", "tips", "The internet code is for friends, giveaways and seeing each other, and for your Discord status. It never reads your login token, and all of the code is on GitHub."));
         if (!real && !old) rows.push(make("p", "tips", "Other mods can have internet code for good reasons, like checking for updates. This part shows what's in the file. It can't prove that a file from somebody else is safe."));
       } else rows.push(line(1, "Couldn't open it", "It isn't a working .jar", true));
       const fp = make("div", "line"); fp.style.setProperty("--n", 11); fp.append(make("code", "", "SHA-256 " + hash)); rows.push(fp);
