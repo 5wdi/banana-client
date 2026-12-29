@@ -19,6 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.Util;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -32,6 +34,11 @@ public final class Emotes {
 	private static final String NONE = "-";
 	/** What version 2.0.0 had, which didn't write down the emotes it knew. */
 	private static final String FIRST_KNOWN = "take_the_l";
+	/** How close somebody has to be to dance in step with you, and how far away you can join in. */
+	private static final double TOGETHER = 24;
+	private static final double JOIN = 8;
+	/** Ticks between two times of telling you how to join in. */
+	private static final int TELL = 30;
 	/** Seconds to blend in and out. */
 	private static final float BLEND = 0.2F;
 	/** How far somebody may move in a tick before it counts as walking. */
@@ -42,6 +49,8 @@ public final class Emotes {
 		@Nullable
 		Emote emote;
 		long started;
+		/** Where in the dance it is counts from here. Before the start for somebody who joined in, so all of them are in step. */
+		long since;
 		/** When it was stopped, or 0. */
 		long stopped;
 		int number;
@@ -49,17 +58,21 @@ public final class Emotes {
 		@Nullable
 		Emote before;
 		long beforeStarted;
+		long beforeSince;
 		long beforeStopped;
 		boolean here;
 
-		void start(Emote emote, int number) {
+		/** @param partner somebody who does the same nearby, or null */
+		void start(Emote emote, int number, @Nullable Play partner) {
 			long now = Util.getNanos();
 			this.before = this.emote;
 			this.beforeStarted = this.started;
+			this.beforeSince = this.since;
 			this.beforeStopped = this.stopped == 0 ? now : this.stopped;
 			this.emote = emote;
 			this.number = number;
 			this.started = now;
+			this.since = partner == null ? now : partner.since;
 			this.stopped = 0;
 		}
 
@@ -88,6 +101,7 @@ public final class Emotes {
 	/** Starts out different every time, so others notice an emote after you were gone for a moment. */
 	private static int number = (int) (System.currentTimeMillis() / 1000 % 1_000_000_000);
 	private static int lastHurt;
+	private static int tellIn;
 	/** The view from before the emote, while it is still ours to give back. */
 	@Nullable
 	private static CameraType view;
@@ -137,7 +151,7 @@ public final class Emotes {
 		boolean fresh = current.isEmpty();
 		current = emote.id();
 		number++;
-		YOU.start(emote, number);
+		YOU.start(emote, number, partner(player, emote));
 		MOVING.put(player.getId(), YOU);
 		lastHurt = player.hurtTime;
 		if (fresh) {
@@ -226,6 +240,8 @@ public final class Emotes {
 		lastHurt = you.hurtTime;
 		watchView();
 
+		tell(you);
+
 		MOVING.clear();
 		if (YOU.seen(now)) {
 			MOVING.put(you.getId(), YOU);
@@ -241,6 +257,69 @@ public final class Emotes {
 		}
 	}
 
+	// --- dancing together ---
+
+	/** Whoever does the same emote around a player, and began first. Everybody sees the others in step that way. */
+	@Nullable
+	private static Play partner(Player player, Emote emote) {
+		Play first = null;
+		for (Player other : player.level().players()) {
+			Play play = other == player ? null : Looks.isYou(other.getUUID()) ? YOU : OTHERS.get(other.getUUID());
+			if (play != null && play.emote == emote && play.stopped == 0 && other.distanceToSqr(player) < TOGETHER * TOGETHER && (first == null || play.since - first.since < 0)) {
+				first = play;
+			}
+		}
+		return first;
+	}
+
+	/** The player you look at, when they are doing an emote. */
+	@Nullable
+	private static Player dancer(LocalPlayer you) {
+		Vec3 eyes = you.getEyePosition();
+		Vec3 end = eyes.add(you.getViewVector(1F).scale(JOIN));
+		Player nearest = null;
+		double distance = JOIN * JOIN;
+		for (Player other : you.level().players()) {
+			Play play = other == you ? null : OTHERS.get(other.getUUID());
+			if (play == null || play.emote == null || play.stopped != 0 || other.isInvisible()) {
+				continue;
+			}
+			// A bit bigger than they are, as arms and legs go everywhere.
+			AABB box = other.getBoundingBox().inflate(0.5);
+			Vec3 hit = box.contains(eyes) ? eyes : box.clip(eyes, end).orElse(null);
+			if (hit != null && hit.distanceToSqr(eyes) < distance && you.hasLineOfSight(other)) {
+				distance = hit.distanceToSqr(eyes);
+				nearest = other;
+			}
+		}
+		return nearest;
+	}
+
+	/** Says how to join in while you look at somebody who dances. */
+	private static void tell(LocalPlayer you) {
+		if (--tellIn > 0 || !current.isEmpty() || key() == 0) {
+			return;
+		}
+		Player dancer = dancer(you);
+		if (dancer != null) {
+			tellIn = TELL;
+			Compat.hint(Component.literal("Press " + Compat.key(key()).getDisplayName().getString() + " to dance with " + dancer.getName().getString()));
+		}
+	}
+
+	/** Does what the player you look at does, in step with them. Returns false when there is nobody. */
+	private static boolean join() {
+		LocalPlayer you = Minecraft.getInstance().player;
+		// Whoever dances already gets the wheel, to pick another one.
+		Player dancer = you == null || !current.isEmpty() ? null : dancer(you);
+		Play play = dancer == null ? null : OTHERS.get(dancer.getUUID());
+		if (play == null || play.emote == null) {
+			return false;
+		}
+		play(play.emote);
+		return true;
+	}
+
 	/** Does what another player does. */
 	private static void follow(Player player, long now) {
 		Looks looks = Looks.of(player.getUUID());
@@ -252,11 +331,11 @@ public final class Emotes {
 			}
 			play = new Play();
 			OTHERS.put(player.getUUID(), play);
-			play.start(emote, looks.emoteNumber());
+			play.start(emote, looks.emoteNumber(), partner(player, emote));
 		} else if (emote == null) {
 			play.stop();
 		} else if (looks.emoteNumber() != play.number) {
-			play.start(emote, looks.emoteNumber());
+			play.start(emote, looks.emoteNumber(), partner(player, emote));
 		}
 		// The last steps before it can still be on their way.
 		if (play.stopped == 0 && (busy(player) || seconds(play.started, now) > 0.6F && walks(player))) {
@@ -288,7 +367,9 @@ public final class Emotes {
 			return;
 		}
 		// Also in the middle of an emote, to switch to another one. Moving stops it.
-		Compat.open(new EmoteWheelScreen());
+		if (!join()) {
+			Compat.open(new EmoteWheelScreen());
+		}
 	}
 
 	// --- moving the body ---
@@ -332,8 +413,8 @@ public final class Emotes {
 			Play play = MOVING.get(state.id);
 			if (play != null && !state.isSpectator) {
 				long now = Util.getNanos();
-				apply(model, play.before, seconds(play.beforeStarted, now), strength(play.before, play.beforeStarted, play.beforeStopped, now), lookX, lookY);
-				apply(model, play.emote, seconds(play.started, now), strength(play.emote, play.started, play.stopped, now), lookX, lookY);
+				apply(model, play.before, seconds(play.beforeSince, now), strength(play.before, play.beforeStarted, play.beforeStopped, now), lookX, lookY);
+				apply(model, play.emote, seconds(play.since, now), strength(play.emote, play.started, play.stopped, now), lookX, lookY);
 			}
 		} catch (RuntimeException e) {
 			fail(e);

@@ -18,7 +18,8 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 
 	private static final float PI = (float) Math.PI;
 
-	public static final List<Emote> ALL = List.of(new Emote("take_the_l", "Hold This L", "person", 0F, Emote::takeTheL), new Emote("banana_split", "Banana Split", "music", 0F, Emote::bananaSplit));
+	public static final List<Emote> ALL = List.of(new Emote("take_the_l", "Hold This L", "person", 0F, Emote::takeTheL), new Emote("banana_split", "Banana Split", "music", 0F, Emote::bananaSplit),
+		new Emote("worm", "The Worm", "sparkle", 0F, Emote::worm), new Emote("fresh_squeezed", "Fresh Squeezed", "sun", 0F, Emote::freshSqueezed), new Emote("smooth_step", "Smooth Step", "walk", 0F, Emote::smoothStep));
 
 	/** From the shoulder to the middle of the fist. */
 	private static final float FIST = 8F;
@@ -261,7 +262,7 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 
 	// --- the emotes ---
 
-	/** Both emotes repeat after this many beats. */
+	/** The dances repeat after this many beats. */
 	private static final float PHRASE = 8F;
 
 	/** Seconds for a beat of the taunt, at 150 beats a minute. */
@@ -383,5 +384,148 @@ public record Emote(String id, String name, String symbol, float length, Move mo
 		float circle = (at - 5F) * PI * 2F;
 		b.rightArm.raise(PI - 0.08F - 0.4F * Math.max(0F, lateCurve) - 2.2F * rightPeel + flail * (0.4F + 0.8F * sin(circle)), flail * 1.1F * (float) Math.cos(circle));
 		b.leftArm.raise(PI - 0.08F - 0.4F * Math.max(0F, -lateCurve) - 2.2F * leftPeel + flail * (0.4F - 0.8F * sin(circle)), -flail * 1.1F * (float) Math.cos(circle));
+	}
+
+	/** Seconds for one wave through the whole body. */
+	private static final float WAVE = 0.85F;
+
+	/** Dives to the floor and goes on as a worm: a wave that runs from the head down to the feet. */
+	private static void worm(float t, Body b) {
+		b.follow = 0.1F;
+		float duck = during(t, 0F, 0.14F, 0.16F, 0.4F);
+		float down = ease(t, 0.16F, 0.55F);
+		float go = ease(t, 0.5F, 0.85F);
+		float wave = t / WAVE * PI * 2F;
+		// How steep each part is, with the head end up. The legs follow later, as the wave has to get there first.
+		float chest = down * 0.1F + go * 0.42F * sin(wave);
+		float legs = go * 0.5F * sin(wave - 1.9F);
+		float head = go * 0.3F * sin(wave + 0.7F);
+
+		b.sink = 1.5F * duck;
+		b.lift = 3F * hop(t, 0.16F, 0.5F);
+		b.fall = down * PI / 2F;
+		// From the side, so everybody sees the wave, and turning a little all the time.
+		b.spin = down * (1.15F + 0.35F * sin(t * 0.7F));
+		b.x = go * 1.5F * sin(wave + 0.6F);
+		b.bend = 0.3F * duck - chest;
+		b.nod = -0.55F * down - head;
+		b.rightLeg.set(legs, 0F, 0.05F);
+		b.leftLeg.set(legs, 0F, 0.05F);
+
+		// The hands stay on the floor in front of the shoulders, however high the chest is.
+		float high = Math.max(-3F, Math.min(9F, -1.5F + 12F * sin(chest) + 8F * Math.max(0F, sin(legs))));
+		float reach = PI - (float) Math.asin(high / 10F) - chest;
+		b.rightArm.set(-0.5F * duck + down * reach, 0F, 0.1F - 0.4F * down);
+		b.leftArm.set(-0.5F * duck + down * reach, 0F, 0.1F - 0.4F * down);
+		b.rightArm.x = b.leftArm.x = 0.6F * down;
+	}
+
+	/** Seconds for a beat of the juice, at 132 beats a minute. */
+	private static final float JUICE_BEAT = 60F / 132F;
+
+	/** Swings the arms and knees from side to side as loose as it gets, picks oranges, squeezes them, and bursts. */
+	private static void freshSqueezed(float t, Body b) {
+		b.follow = 0.2F;
+		float beats = t / JUICE_BEAT;
+		float at = beats % PHRASE;
+		float late = Math.max(0F, beats - 0.13F) % PHRASE;
+		float pick = during(at, 3.8F, 4.15F, 5.8F, 6.1F);
+		float squeeze = during(at, 5.8F, 6.2F, 7F, 7.4F);
+		float burst = during(at, 7.05F, 7.4F, 7.55F, 8F);
+		float swing = 1F - pick - during(at, 5.8F, 6.1F, 7.6F, 8F);
+		// One swing to a side takes a beat.
+		float side = sin(at * PI);
+		float lateSide = sin(late * PI);
+		float dip = 0.5F + 0.5F * (float) Math.cos(at * PI * 2F);
+		float shake = sin(at * PI * 4F) * squeeze;
+
+		b.lift = 1.5F * swing * (1F - dip) + 3.6F * hop(at, 7.15F, 7.75F);
+		b.sink = 1.4F * dip * (swing + 0.7F * pick) + 1.9F * squeeze;
+		b.hips(2.6F * side * swing - 1.8F * side * pick + 1.2F * shake);
+		b.tip = -0.1F * side * swing;
+		b.spin = 0.3F * side * swing + 0.25F * shake;
+
+		// The knee on the free side comes up with every swing.
+		float right = Math.max(0F, side) * swing;
+		float left = Math.max(0F, -side) * swing;
+		float wide = 0.16F + 0.12F * squeeze + 0.55F * burst;
+		b.rightLeg.forward = 0.75F * right + 0.1F * squeeze;
+		b.leftLeg.forward = 0.75F * left + 0.1F * squeeze;
+		b.rightLeg.out += wide + 0.2F * right;
+		b.leftLeg.out += wide + 0.2F * left;
+		b.rightLeg.y = -0.9F * right;
+		b.leftLeg.y = -0.9F * left;
+
+		b.side = 0.16F * side * swing + 0.2F * side * pick;
+		b.twist = 0.5F * lateSide * swing + 0.4F * shake;
+		b.bend = 0.12F * swing + 0.3F * squeeze - 0.18F * burst;
+		b.headTip = -0.22F * lateSide * swing + 0.12F * lateSide * pick - 0.15F * shake;
+		b.headTurn = -0.3F * lateSide * swing + 0.3F * lateSide * pick;
+		b.nod = 0.12F * dip - 0.28F * pick + 0.22F * squeeze - 0.3F * burst;
+
+		// Both arms fly to the same side and up; then one after the other reaches for an orange.
+		float up = Math.abs(lateSide);
+		float rightUp = pick * (0.5F + 0.5F * lateSide);
+		float leftUp = pick * (0.5F - 0.5F * lateSide);
+		b.rightArm.set(swing * (0.55F + 0.75F * up) + 1.35F * squeeze + 0.5F * pick, 0.55F * squeeze, 0.12F + 0.85F * lateSide * swing + 2.4F * rightUp + 2.1F * burst);
+		b.leftArm.set(swing * (0.55F + 0.75F * up) + 1.35F * squeeze + 0.5F * pick, 0.55F * squeeze, 0.12F - 0.85F * lateSide * swing + 2.4F * leftUp + 2.1F * burst);
+		b.rightArm.x = 1.2F * rightUp + 0.9F * burst;
+		b.leftArm.x = 1.2F * leftUp + 0.9F * burst;
+		b.rightArm.y = b.leftArm.y = -0.7F * pick - 0.5F * burst + 0.5F * shake;
+	}
+
+	/** Seconds for a beat of the smooth one, at 100 beats a minute. */
+	private static final float SMOOTH_BEAT = 60F / 100F;
+	/** Which way the arms sweep: out to its left, over to its right, and back down. */
+	private static final float[] SWEEP = {0F, 0F, 1.6F, 0F, 1.75F, -0.15F, 2.2F, 1F, 2.5F, 0.92F, 3.05F, -0.8F, 3.35F, -0.7F, 3.9F, 0F, 8F, 0F};
+	/** One foot crosses in front of the other, taps twice, and goes back. */
+	private static final float[] CROSS = {0F, 0F, 3.5F, 0F, 3.9F, 1F, 4.15F, 0.8F, 4.4F, 1F, 4.65F, 0.8F, 4.95F, 0F, 8F, 0F};
+
+	/** Easy steps from side to side, a wide sweep with the arm, a crossed foot, two kicks and a clap. Looks best with a friend. */
+	private static void smoothStep(float t, Body b) {
+		b.follow = 0.3F;
+		float beats = t / SMOOTH_BEAT;
+		float at = beats % PHRASE;
+		float late = Math.max(0F, beats - 0.15F) % PHRASE;
+		float step = 1F - during(at, 1.5F, 1.9F, 7.7F, 8F);
+		float sweep = keys(at, SWEEP);
+		float lateSweep = keys(late, SWEEP);
+		float cross = keys(at, CROSS);
+		float right = hop(at, 5F, 5.6F);
+		float left = hop(at, 5.55F, 6.15F);
+		float sway = during(at, 6F, 6.35F, 6.95F, 7.2F);
+		float clap = during(at, 6.95F, 7.25F, 7.65F, 8F);
+		float side = sin(at * PI);
+		float lateSide = sin(late * PI);
+		float dip = 0.5F - 0.5F * (float) Math.cos(at * PI * 2F);
+		float kick = right + left;
+
+		b.sink = 1.35F * dip * (1F - 0.5F * kick) + 0.5F * cross;
+		b.lift = 0.9F * kick;
+		b.hips(2.4F * side * (step + sway) + 1.6F * sweep + 0.7F * right - 0.7F * left);
+		b.tip = 0.06F * (right - left);
+		b.spin = 0.14F * lateSide * step - 0.3F * sweep + 0.35F * cross - 0.3F * clap;
+
+		b.rightLeg.forward += 0.4F * cross + 1.05F * right - 0.15F * left + 0.12F * Math.max(0F, side) * step;
+		b.leftLeg.forward += 1.05F * left - 0.15F * right + 0.12F * Math.max(0F, -side) * step;
+		b.rightLeg.out += 0.08F - 0.68F * cross + 0.12F * right;
+		b.leftLeg.out += 0.08F + 0.06F * cross + 0.12F * left;
+		// In front of the other leg instead of through it.
+		b.rightLeg.y = -0.8F * cross - 0.3F * right;
+		b.leftLeg.y = -0.3F * left;
+
+		b.side = -0.08F * side * (step + sway) + 0.2F * sweep + 0.07F * cross;
+		b.twist = -0.2F * lateSide * step - 0.35F * sweep + 0.3F * lateSide * sway;
+		b.bend = 0.05F + 0.1F * cross - 0.1F * kick + 0.08F * clap;
+		b.headTip = 0.1F * lateSide * (step + sway) + 0.16F * lateSweep;
+		b.headTurn = -0.35F * lateSweep + 0.12F * lateSide * step;
+		b.nod = 0.1F * dip + 0.22F * cross - 0.08F * clap;
+
+		float swing = 0.55F * lateSide * step;
+		float claps = 0.5F + 0.5F * (float) Math.cos((at - 7.3F) * PI * 4F);
+		float open = Math.abs(lateSweep);
+		b.rightArm.set(swing + 0.35F * open - 0.35F * right + 0.45F * left + 1.75F * clap, 0.28F * clap * claps, 0.14F + 0.35F * dip * step + 1.35F * Math.max(0F, -lateSweep) - 0.3F * Math.max(0F, lateSweep) + 0.75F * sway * Math.max(0F, lateSide) + 0.12F * clap * (1F - claps));
+		b.leftArm.set(-swing + 0.35F * open - 0.35F * left + 0.45F * right + 1.75F * clap, 0.28F * clap * claps, 0.14F + 0.35F * dip * step + 1.45F * Math.max(0F, lateSweep) - 0.3F * Math.max(0F, -lateSweep) + 0.75F * sway * Math.max(0F, -lateSide) + 0.12F * clap * (1F - claps));
+		b.rightArm.y = b.leftArm.y = -0.4F * dip - 0.4F * open;
 	}
 }
