@@ -1,9 +1,9 @@
 {
 	"schemaVersion": 1,
-	"id": "bananaos",
+	"id": "bananaclient",
 	"version": "${version}",
-	"name": "Banana OS",
-	"description": "Turns the Minecraft menu into a PC: boot screen with startup sound, lock screen with your player head, and a desktop with a taskbar and start menu.",
+	"name": "Banana Client",
+	"description": "The Banana Client menu on right shift: keystrokes, FPS and more on your screen, cats, and new looks for your game.",
 	"authors": ["5wdi"],
 	"contact": { "homepage": "https://discord.gg/bananaclient" },
 	"license": "MIT",
@@ -15,5 +15,6 @@
 		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-resource-loader-v1": "*"
-	}
+	},
+	"breaks": { "bananaos": "*" }
 }

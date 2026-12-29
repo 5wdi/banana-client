@@ -41,17 +41,8 @@ public final class Ui {
 		}
 	}
 
-	public static final FontDescription MENU_FONT = font("menu");
-
 	public static final int WHITE = 0xFFFFFFFF;
-	public static final int MUTED = 0xFFABABAB;
-	public static final int ACCENT = 0xFF4CC2FF;
-	public static final int ON_ACCENT = 0xFF06202E;
 
-	private static final Identifier WALLPAPER = BananaOs.gui("background");
-	private static final Identifier WALLPAPER_BLUR = BananaOs.gui("background_blur");
-	private static final Identifier SPINNER = BananaOs.gui("spinner");
-	private static final float WALLPAPER_ASPECT = 16F / 9F;
 	private static final int BASELINE = 7;
 
 	private static GuiGraphicsExtractor graphics;
@@ -163,32 +154,6 @@ public final class Ui {
 		clipped = CLIPS.poll();
 	}
 
-	// --- wallpaper ---
-
-	/** Fills the screen with the wallpaper, cropping instead of stretching. {@code blur} fades to the frosted copy. */
-	public static void wallpaper(float blur) {
-		if (blur < 1F) {
-			cover(WALLPAPER, WHITE);
-		}
-		if (blur > 0.01F) {
-			cover(WALLPAPER_BLUR, alpha(0xFFFFFF, blur));
-		}
-	}
-
-	private static void cover(Identifier texture, int color) {
-		int w = coverWidth();
-		int h = coverHeight();
-		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, (screenWidth - w) / 2, (screenHeight - h) / 2, 0, 0, w, h, w, h, color);
-	}
-
-	private static int coverWidth() {
-		return Math.max(screenWidth, Mth.ceil(screenHeight * WALLPAPER_ASPECT));
-	}
-
-	private static int coverHeight() {
-		return Math.max(screenHeight, Mth.ceil(screenWidth / WALLPAPER_ASPECT));
-	}
-
 	// --- shapes ---
 
 	public static void rect(float x, float y, float w, float h, int color) {
@@ -202,15 +167,6 @@ public final class Ui {
 
 	public static void round(float x, float y, float w, float h, float radius, int color) {
 		fillRound(px(x), px(y), px(x + w), px(y + h), px(radius), color, true, true);
-	}
-
-	/** Rounded only at the top or the bottom, for the header and footer strips of a panel. */
-	public static void roundTop(float x, float y, float w, float h, float radius, int color) {
-		fillRound(px(x), px(y), px(x + w), px(y + h), px(radius), color, true, false);
-	}
-
-	public static void roundBottom(float x, float y, float w, float h, float radius, int color) {
-		fillRound(px(x), px(y), px(x + w), px(y + h), px(radius), color, false, true);
 	}
 
 	private static void fillRound(int l, int t, int r, int b, int radius, int color, boolean top, boolean bottom) {
@@ -230,53 +186,11 @@ public final class Ui {
 		new Shapes.Round(graphics, clipped, px(x), px(y), px(x + w), px(y + h), px(radius), seen(fill), seen(outline), true, true).draw(graphics);
 	}
 
-	/** Light coming in from the edges of the screen; {@code step} is a twelfth of how far it reaches. */
-	public static void edgeGlow(float step, int color) {
-		new Shapes.Glow(graphics, clipped, screenWidth, screenHeight, px(step), color).draw(graphics);
-	}
-
-	/** Floating panel: soft shadow, frosted wallpaper, tint and a thin edge. */
-	public static void panel(float x, float y, float w, float h, float radius, int tint) {
-		int l = px(x), t = px(y), r = px(x + w), b = px(y + h), rad = px(radius);
-		for (int i = 7; i > 0; i--) {
-			int grow = px(i * 2.5F);
-			fillRound(l - grow, t - grow / 2, r + grow, b + grow + px(4), rad + grow, 0x09000000, true, true);
-		}
-		float pictureW = coverWidth();
-		float pictureH = coverHeight();
-		new Shapes.Cutout(graphics, clipped, WALLPAPER_BLUR, l, t, r, b, rad, (screenWidth - pictureW) / 2F, (screenHeight - pictureH) / 2F, pictureW, pictureH).draw(graphics);
-		fillRound(l, t, r, b, rad, tint, true, true);
-	}
-
-	/** Copies the part of the blurred wallpaper that lies behind the given pixels. */
-	private static void frost(int l, int t, int r, int b) {
-		float w = coverWidth();
-		float h = coverHeight();
-		float left = (screenWidth - w) / 2F;
-		float top = (screenHeight - h) / 2F;
-		graphics.blit(WALLPAPER_BLUR, l, t, r, b, (l - left) / w, (r - left) / w, (t - top) / h, (b - top) / h);
-	}
-
-	/** Frosted bar across the bottom of the screen. */
-	public static void taskbar(float height) {
-		int top = screenHeight - px(height);
-		frost(0, top, screenWidth, screenHeight);
-		graphics.fill(0, top, screenWidth, screenHeight, 0xD91C1F24);
-		graphics.fill(0, top, screenWidth, top + 1, 0x24FFFFFF);
-	}
-
 	// --- pictures ---
 
 	private static void picture(Identifier texture, float x, float y, float size, int color) {
 		int s = px(size);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, px(x), px(y), 0, 0, s, s, s, s, seen(color));
-	}
-
-	/** Full-colour app icon, using the drawn size that is closest to what is needed. */
-	public static void icon(String name, float x, float y, float size, float alpha) {
-		int needed = px(size);
-		int drawn = needed <= 34 ? 32 : needed <= 70 ? 64 : 128;
-		picture(BananaOs.id("textures/icons/" + name + "_" + drawn + ".png"), x, y, size, alpha(0xFFFFFF, alpha));
 	}
 
 	/** Thin single-colour system symbol. */
@@ -286,17 +200,6 @@ public final class Ui {
 
 	public static void logo(float x, float y, float size, float alpha) {
 		picture(BananaOs.gui("logo"), x, y, size, alpha(0xFFFFFF, alpha));
-	}
-
-	/** Turning loading ring that speeds up and slows down once per turn. */
-	public static void spinner(float centerX, float centerY, float size, long time, float alpha) {
-		double turn = time / 1100.0 * Math.PI * 2;
-		int s = px(size);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(px(centerX), px(centerY));
-		graphics.pose().rotate((float) (turn + 0.6 * Math.sin(turn)));
-		graphics.blit(RenderPipelines.GUI_TEXTURED, SPINNER, -s / 2, -s / 2, 0, 0, s, s, s, s, alpha(0xFFFFFF, alpha));
-		graphics.pose().popMatrix();
 	}
 
 	/** The player's head cut to a circle, like a Windows account picture. */

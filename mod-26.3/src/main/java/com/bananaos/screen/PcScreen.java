@@ -15,7 +15,7 @@ import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Base for the Banana OS screens. They are redrawn from scratch each frame, and while drawing they report which areas
+ * Base for the Banana Client screens. They are redrawn from scratch each frame, and while drawing they report which areas
  * can be clicked. Clicks, keyboard focus and hover effects all work from the areas reported by the last frame.
  */
 public abstract class PcScreen extends Screen {
@@ -47,7 +47,7 @@ public abstract class PcScreen extends Screen {
 	protected float mouseY;
 
 	protected PcScreen() {
-		this(Component.literal("Banana OS"));
+		this(Component.literal("Banana Client"));
 	}
 
 	protected PcScreen(Component title) {
@@ -164,50 +164,6 @@ public abstract class PcScreen extends Screen {
 
 	protected void unclipAreas() {
 		this.clipArea = null;
-	}
-
-	// --- controls ---
-
-	/** Square or wide button that is only visible while pointed at or selected. */
-	protected void subtle(String id, Component name, float x, float y, float w, float h, boolean selected, @Nullable Runnable click) {
-		float glow = Math.max(this.button(id, name, x, y, w, h, click), selected ? 0.8F : 0F);
-		if (glow > 0.02F) {
-			Ui.round(x, y, w, h, 4, Ui.alpha(0xFFFFFF, 0.085F * glow));
-			Ui.stroke(x, y, w, h, 4, Ui.alpha(0xFFFFFF, 0.06F * glow));
-		}
-	}
-
-	protected void symbolButton(String id, Component name, String symbol, float x, float y, float w, float h, float size, Runnable click) {
-		this.subtle(id, name, x, y, w, h, false, click);
-		Ui.symbol(symbol, x + (w - size) / 2, y + (h - size) / 2, size, Ui.WHITE);
-	}
-
-	/** Windows 11 slider; {@code value} runs from 0 to 1. */
-	protected void slider(String id, Component name, float x, float centerY, float w, float value, java.util.function.DoubleConsumer change) {
-		this.add(id, name, x - 10, centerY - 14, w + 20, 28, null, (mx, my) -> change.accept(Math.max(0, Math.min(1, (mx - x) / w))));
-		boolean active = this.hovered.equals(id) || this.dragging != null && this.dragging.id.equals(id);
-		float glow = this.glows.getOrDefault(id, 0F);
-		glow += ((active ? 1F : 0F) - glow) * Ui.approach(this.frameTime, 50F);
-		this.glows.put(id, glow);
-		float knob = x + w * value;
-		Ui.round(x, centerY - 2, w, 4, 2, 0xFF9E9E9E);
-		Ui.round(x, centerY - 2, Math.max(4, w * value), 4, 2, Ui.ACCENT);
-		Ui.round(knob - 10, centerY - 10, 20, 20, 10, 0xFF454545);
-		float dot = 5F + 2F * glow;
-		Ui.round(knob - dot, centerY - dot, dot * 2, dot * 2, dot, Ui.ACCENT);
-	}
-
-	/** Windows 11 on/off switch, 40 by 20. */
-	protected void drawSwitch(float x, float y, boolean on, float glow) {
-		if (on) {
-			Ui.round(x, y, 40, 20, 10, Ui.ACCENT);
-		} else {
-			Ui.round(x, y, 40, 20, 10, 0xFF272727);
-			Ui.stroke(x, y, 40, 20, 10, 0xFF9E9E9E);
-		}
-		float dot = 6F + glow;
-		float center = on ? x + 30 : x + 10;
-		Ui.round(center - dot, y + 10 - dot, dot * 2, dot * 2, dot, on ? Ui.ON_ACCENT : 0xFFCFCFCF);
 	}
 
 	// --- input ---

@@ -3,7 +3,7 @@ plugins {
 }
 
 base {
-	archivesName = "banana-os-mc${project.minecraft_version}"
+	archivesName = "banana-client-mc${project.minecraft_version}"
 }
 
 dependencies {
@@ -67,41 +67,3 @@ tasks.register("runFinishedJar", net.fabricmc.loom.task.prod.ClientProductionRun
 	jvmArgs.add("-Xmx1536m")
 	runDir = file("build/run/finishedJar")
 }
-
-// The Banana Client menu without the PC: takes the finished file and leaves out everything that belongs to the PC.
-def menuOnlyFiles = tasks.register("menuOnlyFiles") {
-	def whole = tasks.named("jar").flatMap { it.archiveFile }
-	def folder = layout.buildDirectory.dir("menu-only")
-	dependsOn "jar"
-	inputs.file whole
-	outputs.dir folder
-	doLast {
-		def files = zipTree(whole.get().asFile)
-		def mod = new groovy.json.JsonSlurper().parse(files.matching { include "fabric.mod.json" }.singleFile)
-		mod.id = "bananaclient"
-		mod.name = "Banana Client"
-		mod.description = "The Banana Client menu on right shift: keystrokes, FPS and more on your screen, and cosmetics. Without the Banana OS PC menu."
-		// They have the same files, so only one of them can be used.
-		mod.breaks = ["bananaos": "*"]
-		def hooks = new groovy.json.JsonSlurper().parse(files.matching { include "bananaos.mixins.json" }.singleFile)
-		hooks.client -= ["MinecraftMixin", "GuiMixin", "FontMixin", "ScreenMixin"]
-		def out = folder.get().asFile
-		new File(out, "fabric.mod.json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mod))
-		new File(out, "bananaos.mixins.json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(hooks))
-	}
-}
-
-def menuOnlyJar = tasks.register("menuOnlyJar", Zip) {
-	archiveFileName = "banana-client-mc${project.minecraft_version}-${project.version}.jar"
-	destinationDirectory = layout.buildDirectory.dir("libs")
-	from(menuOnlyFiles)
-	from({ zipTree(tasks.named("jar").get().archiveFile) }) {
-		exclude "fabric.mod.json", "bananaos.mixins.json", "assets/minecraft/**", "assets/bananaos/sounds*", "assets/bananaos/sounds/**", "assets/bananaos/textures/icons/**"
-		exclude "assets/bananaos/textures/gui/background*", "assets/bananaos/textures/gui/spinner*"
-		exclude "com/bananaos/OsMenu*", "com/bananaos/ModMenuCompat*", "com/bananaos/RecentWorlds*", "com/bananaos/SodiumCompat*"
-		exclude { it.path.startsWith("com/bananaos/screen/") && !(it.name =~ /^(BananaClientScreen|HudEditorScreen|PcScreen)/) && !it.directory }
-		exclude "com/bananaos/mixin/MinecraftMixin*", "com/bananaos/mixin/GuiMixin*", "com/bananaos/mixin/FontMixin*", "com/bananaos/mixin/ScreenMixin*"
-	}
-	includeEmptyDirs = false
-}
-tasks.named("build") { dependsOn menuOnlyJar }

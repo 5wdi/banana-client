@@ -1,22 +1,16 @@
 package com.bananaos;
 
-import java.util.Optional;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
+/** Still called BananaOs and bananaos inside, so everyone keeps their settings and texture packs. */
 public final class BananaOs {
 	public static final String ID = "bananaos";
-	public static final String DISCORD_URL = "https://discord.gg/bananaclient";
 
-	private static final String VERSION = version(ID).or(() -> version("bananaclient")).orElse("");
+	private static final String VERSION = FabricLoader.getInstance().getModContainer("bananaclient").map(found -> found.getMetadata().getVersion().getFriendlyString()).orElse("");
 
 	private BananaOs() {
-	}
-
-	/** The menu alone is a mod of its own with the same files. */
-	private static Optional<String> version(String mod) {
-		return FabricLoader.getInstance().getModContainer(mod).map(found -> found.getMetadata().getVersion().getFriendlyString());
 	}
 
 	public static Identifier id(String path) {
