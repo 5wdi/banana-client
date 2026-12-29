@@ -27,8 +27,8 @@ import org.jspecify.annotations.Nullable;
 /** Plays emotes on you and on others with Banana Client, and remembers which ones are on the wheel. */
 public final class Emotes {
 	public static final int WHEEL = 8;
-	private static final String FIRST_WHEEL = "wave,clap,dance,disco,split,peel,facepalm,cheer";
-	/** Written for an empty wheel, as nothing means the first one. */
+	private static final List<Emote> FIRST_WHEEL = List.copyOf(Emote.ALL.subList(0, Math.min(WHEEL, Emote.ALL.size())));
+	/** Written for an empty wheel, as nothing means the first emotes there are. */
 	private static final String NONE = "-";
 	/** Seconds to blend in and out. */
 	private static final float BLEND = 0.2F;
@@ -284,10 +284,12 @@ public final class Emotes {
 		if (broken || key != key() || Minecraft.getInstance().hasControlDown()) {
 			return;
 		}
-		if (current.isEmpty()) {
-			Compat.open(new EmoteWheelScreen());
-		} else {
+		if (!current.isEmpty()) {
 			stop();
+		} else if (Emote.ALL.size() == 1) {
+			play(Emote.ALL.getFirst());
+		} else {
+			Compat.open(new EmoteWheelScreen());
 		}
 	}
 
@@ -396,6 +398,35 @@ public final class Emotes {
 		} else if (previewState == state) {
 			previewState = null;
 		}
+		if (fingers(state) > 0F) {
+			// The hand is busy, so what it holds is out of sight.
+			state.rightHandItemState.clear();
+		}
+	}
+
+	/** How much of the pointing finger and the thumb of this player is out, from 0 to 1. */
+	static float fingers(AvatarRenderState state) {
+		if (broken || state != previewState && MOVING.isEmpty()) {
+			return 0F;
+		}
+		if (state == previewState) {
+			return previewEmote == null ? 0F : fingers(previewEmote, previewAt, 1F);
+		}
+		Play play = MOVING.get(state.id);
+		if (play == null) {
+			return 0F;
+		}
+		long now = Util.getNanos();
+		return Math.max(fingers(play.before, seconds(play.beforeStarted, now), strength(play.before, play.beforeStarted, play.beforeStopped, now)),
+			fingers(play.emote, seconds(play.started, now), strength(play.emote, play.started, play.stopped, now)));
+	}
+
+	private static float fingers(@Nullable Emote emote, float seconds, float amount) {
+		if (emote == null || amount <= 0F) {
+			return 0F;
+		}
+		BODY.pose(emote, seconds, 0F, 0F);
+		return BODY.fingers * amount;
 	}
 
 	// --- the wheel and its key ---
@@ -404,7 +435,7 @@ public final class Emotes {
 	public static List<Emote> wheel() {
 		String text = ClientSettings.pick("emoteWheel");
 		if (text.isEmpty()) {
-			text = FIRST_WHEEL;
+			return FIRST_WHEEL;
 		}
 		if (!text.equals(wheelText)) {
 			wheelText = text;
@@ -433,7 +464,7 @@ public final class Emotes {
 		return true;
 	}
 
-	/** The key that opens the wheel. */
+	/** The key that opens the wheel, or starts and stops the emote while there is only one. */
 	public static int key() {
 		String text = ClientSettings.pick("emoteKey");
 		if (!text.equals(keyText)) {

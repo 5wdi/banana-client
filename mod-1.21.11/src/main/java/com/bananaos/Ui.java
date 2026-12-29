@@ -102,6 +102,11 @@ public final class Ui {
 		graphics.pose().scale(1F / guiScale, 1F / guiScale);
 	}
 
+	/** Where pictures are added, while drawing. */
+	public static net.minecraft.client.gui.render.state.GuiRenderState state() {
+		return ((com.bananaos.mixin.GuiGraphicsAccessor) graphics).bananaos$state();
+	}
+
 	public static void end() {
 		graphics.pose().popMatrix();
 	}

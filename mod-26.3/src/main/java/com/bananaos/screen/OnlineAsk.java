@@ -15,7 +15,7 @@ final class OnlineAsk {
 	private static final String INTRO = "Friends, giveaways and showing others your cosmetics need our own small server. Do you want to use it?";
 	private static final String[] SHARED = {
 		"Your Minecraft name and id, signed by your game so nobody can pretend to be you",
-		"What you wear: cat and where it sits, cape, pet, emote and effects. Players around you with Banana Client can see it",
+		"What you wear: cat and where it sits, pet, emote and effects. Players around you with Banana Client can see it",
 		"The ids of the players around you, to look up what they wear",
 		"Your friends list and the giveaways you join. Friends see when you are online",
 	};

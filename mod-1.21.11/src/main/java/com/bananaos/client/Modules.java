@@ -64,7 +64,25 @@ public final class Modules {
 	public static final Option CHAT_SMOOTH = Option.choice("smooth", "Smooth messages", 1, "Off", "On");
 	public static final Option CHAT_HISTORY = Option.choice("history", "Longer history", 1, "Off", "On");
 
+	public static final Module SMOOTH_TAB = visual("smooth_tab", "down", "Smooth Tab", "The player list slides down");
+	public static final Module NAME_LOGO = visual("name_logo", "access", "Banana Logo", "A banana next to players who use this");
+
+	public static final Module TOTEM_POPS = visual("totem_pops", "sparkle", "Totem Pops", "Your own effect when a totem pops");
+	public static final Option TOTEM_EFFECT = Option.choice("effect", "Effect", 0, "Leaves", "Explosion", "Bananas", "Hearts", "Fireworks", "Snow");
+	public static final Module KILL_EFFECTS = visual("kill_effects", "swords", "Kill Effects", "Something nice when you win a fight");
+	public static final Option KILL_EFFECT = Option.choice("effect", "Effect", 1, "Leaves", "Explosion", "Bananas", "Hearts", "Fireworks", "Snow");
+
+	public static final Module DISCORD_STATUS = visual("discord_status", "chat", "Discord Status", "Shows Banana Client on your profile");
+	public static final Option DISCORD_SERVER = Option.choice("server", "Show the server", 1, "Off", "On");
+
 	static {
+		for (Module module : List.of(SMOOTH_TAB, NAME_LOGO, DISCORD_STATUS)) {
+			module.startsOn = true;
+			module.on = true;
+		}
+		TOTEM_POPS.options.add(TOTEM_EFFECT);
+		KILL_EFFECTS.options.add(KILL_EFFECT);
+		DISCORD_STATUS.options.add(DISCORD_SERVER);
 		for (Module cat : List.of(BANANAS, JAKES_CAT, FIVES_CAT)) {
 			cat.options.addAll(List.of(CAT_PET, CAT_SIT, CAT_LIGHTS, CAT_TWINKLE));
 		}
@@ -93,6 +111,7 @@ public final class Modules {
 
 	/** Turns modules on and off with their own keys while playing, and looks after the cat. */
 	public static void pressed(int key) {
+		Emotes.pressed(key);
 		if (CatLife.hasCat() && key == CAT_PET.key()) {
 			CatLife.pet();
 		} else if (CatLife.hasCat() && key == CAT_SIT.key()) {

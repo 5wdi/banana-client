@@ -50,7 +50,6 @@ export function cleanLooks(from) {
 		twinkle: whole(from.twinkle, 2),
 		ears: from.ears === true,
 		place: text(from.place, 32),
-		cape: text(from.cape, 32),
 		pet: text(from.pet, 32),
 		petSize: number(from.petSize, 0, 4, 1),
 		emote: text(from.emote, 32),

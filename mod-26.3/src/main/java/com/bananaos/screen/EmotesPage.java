@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
-/** All the emotes, which of them are on the wheel, and the key that opens it. */
+/** All the emotes, which of them are on the wheel, and the key that opens it. While there is only one it gets a stage of its own. */
 final class EmotesPage extends Page {
 	private static final String CARD = "client.emotes.play.";
 	private static final String STAR = "client.emotes.star.";
@@ -22,6 +22,10 @@ final class EmotesPage extends Page {
 	private static final float NARROWEST = 104;
 	private static final long FULL_TIME = 2500;
 	private static final Component KEY_NAME = Component.literal("Open the emote wheel");
+	private static final Component KEY_ONE = Component.literal("Start and stop it");
+	private static final Component DO_IT = Component.literal("Do it");
+	private static final Component STOPS = Component.literal("It stops when you move");
+	private static final Component SEEN = Component.literal("Others with Banana Client see it too");
 	private static final Component LOOPS = Component.literal("Until you move");
 	private static final Component FULL = Component.literal("The wheel is full");
 
@@ -50,6 +54,10 @@ final class EmotesPage extends Page {
 	@Override
 	void draw(float x, float y, float w, float h, BananaClientScreen.Colors c, long now) {
 		this.drawnAt = now;
+		if (Emote.ALL.size() == 1) {
+			this.drawStage(x, y, w, h, c, now);
+			return;
+		}
 		float previewW = Math.max(132, Math.min(230, w * 0.34F));
 		float gridW = w - previewW - 24 - BananaClientScreen.GAP;
 		float gridH = h - BananaClientScreen.KEY_ROW - 12;
@@ -79,6 +87,56 @@ final class EmotesPage extends Page {
 		this.screen.drawKey("client.emotes.key", KEY_NAME, Emotes.key(), this.asksKey(), x + 12, y + gridH, gridW, this.screen.appeared(now, 3), c, () -> this.asking = !this.asking, null);
 		this.drawPreview(x + w - 12 - previewW, y + 12, previewW, h - 24, wheel.size(), c, now);
 		Ui.opacity(this.screen.opacity);
+	}
+
+	/** The only emote, as big as there is room. */
+	private void drawStage(float x, float y, float w, float h, BananaClientScreen.Colors c, long now) {
+		float left = x + 12;
+		float wide = w - 24;
+		float high = h - BananaClientScreen.KEY_ROW - 24 - BananaClientScreen.GAP;
+		float appeared = this.screen.appeared(now, 1);
+		Ui.opacity(this.screen.opacity * appeared);
+		float top = y + 12 + (1F - appeared) * 22;
+		Ui.card(left, top, wide, high, 12, c.card(), c.line());
+		// Lights over the floor, in the beat of the emote.
+		float middle = left + wide * 0.3F;
+		float beat = 1F - (now - this.shownAt + 268) % 444 / 444F;
+		Ui.clip(left + 1, top + 1, wide - 2, high - 2);
+		Ui.glow(middle - 1, top + high * 0.5F, 2, 2, 1, Math.min(wide * 0.34F, high * 0.6F), Ui.alpha(BananaClientScreen.YELLOW, 0.2F + 0.14F * beat));
+		float sway = (float) Math.sin(now / 884.0 * Math.PI) * wide * 0.12F;
+		Ui.glow(middle + sway, top + high - 14, 2, 2, 1, high * 0.3F, Ui.alpha(BananaClientScreen.ORANGE, 0.3F));
+		Ui.glow(middle - sway, top + high - 14, 2, 2, 1, high * 0.3F, Ui.alpha(BananaClientScreen.YELLOW, 0.26F));
+		float floor = Math.min(wide * 0.4F, high * 0.62F);
+		Ui.round(middle - floor / 2, top + high - 20, floor, 8, 4, Ui.alpha(BananaClientScreen.YELLOW, 0.22F + 0.25F * beat));
+		Ui.unclip();
+
+		float textX = left + wide * 0.56F;
+		float textW = left + wide - 14 - textX;
+		// The lines below the name go first when it gets low.
+		boolean roomy = high > 130;
+		float textY = top + high / 2 - (roomy ? 52 : 26);
+		Ui.text(Ui.Type.SUBTITLE, Ui.fit(Ui.Type.SUBTITLE, this.texts.get(this.shown.id()).name, textW), textX, textY + 8, c.text());
+		if (roomy) {
+			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, STOPS, textW), textX, textY + 33, c.muted());
+			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, SEEN, textW), textX, textY + 50, c.muted());
+		}
+		float buttonW = Ui.textWidth(Ui.Type.STRONG, DO_IT) + 32;
+		this.screen.pill("client.emotes.do", DO_IT, textX + buttonW, textY + (roomy ? 70 : 26), true, c, () -> {
+			Emotes.play(this.shown);
+			this.screen.onClose();
+		});
+		this.screen.drawKey("client.emotes.key", KEY_ONE, Emotes.key(), this.asksKey(), left, y + h - 12 - BananaClientScreen.KEY_ROW, wide, this.screen.appeared(now, 2), c, () -> this.asking = !this.asking, null);
+		float playerH = high - 22;
+		this.drawPlayer(middle, top + 6, Math.min(wide * 0.54F, playerH * 0.85F), playerH, appeared, now);
+		Ui.opacity(this.screen.opacity);
+	}
+
+	/** Your player doing the shown emote. The game draws it by itself, so it can't fade or grow along with the window. */
+	private void drawPlayer(float middle, float y, float w, float h, float appeared, long now) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.player != null && this.screen.opacity > 0.98F && now - this.openedAt > 260 && appeared > 0.6F && h > 40) {
+			Emotes.preview(this.shown, (now - this.shownAt) / 1000F, () -> Ui.player(middle - w / 2, y, w, h, this.screen.mouseX, this.screen.mouseY, minecraft.player));
+		}
 	}
 
 	private void show(Emote emote) {
@@ -156,14 +214,9 @@ final class EmotesPage extends Page {
 		Component count = full ? FULL : Component.literal("On the wheel: " + onWheel + " of " + Emotes.WHEEL);
 		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, count, w - 12), x + w / 2, textY + 20, full ? c.accent() : c.muted());
 
-		// The game draws the player by itself, so it can't fade or grow along with the window.
-		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.player != null && this.screen.opacity > 0.98F && now - this.openedAt > 260 && appeared > 0.6F && room > 40) {
-			// Not taller than this, or arms that are stretched out wouldn't fit.
-			float high = Math.min(room - 4, (w - 4) * 1.55F);
-			float top = y + 2 + (room - 4 - high) / 2;
-			Emotes.preview(this.shown, (now - this.shownAt) / 1000F, () -> Ui.player(x + 2, top, w - 4, high, this.screen.mouseX, this.screen.mouseY, minecraft.player));
-		}
+		// Not taller than this, or arms that are stretched out wouldn't fit.
+		float high = Math.min(room - 4, (w - 4) * 1.55F);
+		this.drawPlayer(x + w / 2, y + 2 + (room - 4 - high) / 2, w - 4, high, appeared, now);
 	}
 
 	/** A right click is a short way to the star. */

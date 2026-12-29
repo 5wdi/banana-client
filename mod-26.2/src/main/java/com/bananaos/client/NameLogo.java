@@ -1,0 +1,41 @@
+package com.bananaos.client;
+
+import com.bananaos.BananaOs;
+import java.util.UUID;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.world.entity.Avatar;
+
+/** The small banana next to everyone who plays with Banana Client, in the player list and above their head. */
+public final class NameLogo {
+	/** A letter of our own font that looks like a banana, and a narrow space. White, so it keeps its colors next to a colored name. */
+	private static final Component LOGO = Component.literal("\uE000 ").withStyle(style -> style.withFont(new FontDescription.Resource(BananaOs.id("logo"))).withColor(0xFFFFFF));
+
+	private static boolean broken;
+
+	private NameLogo() {
+	}
+
+	/** The name with a banana in front of it, if that player uses Banana Client. */
+	public static Component with(UUID player, Component name) {
+		if (broken || !Modules.NAME_LOGO.isOn()) {
+			return name;
+		}
+		try {
+			// Next to each other instead of inside, so neither takes over the color of the other.
+			return Online.uses(player) ? Component.empty().append(LOGO).append(name) : name;
+		} catch (RuntimeException e) {
+			broken = true;
+			ClientSettings.LOGGER.warn("Banana Client: the logo next to names is off until the next start", e);
+			return name;
+		}
+	}
+
+	/** The name above the head. When the game hides it, it stays hidden. */
+	static void tag(Avatar player, AvatarRenderState state) {
+		if (state.nameTag != null) {
+			state.nameTag = with(player.getUUID(), state.nameTag);
+		}
+	}
+}

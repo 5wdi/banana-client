@@ -1,0 +1,69 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = "banana-client-mc${project.minecraft_version}"
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+// Bundle the two Fabric API parts we need so the jar works on its own.
+dependencies {
+	include(fabricApi.module("fabric-api-base", project.fabric_api_version))
+	include(fabricApi.module("fabric-resource-loader-v1", project.fabric_api_version))
+}
+
+// Automated check: "gradlew runClientGameTest" opens the game, clicks through the screens and saves screenshots.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "bananaos-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = false
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = "UTF-8"
+	it.options.compilerArgs += ['-Xmaxerrs', '1000']
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+loom {
+	runs.configureEach {
+		vmArg "-Xmx1536m"
+	}
+}
+
+// Optional: "gradlew runClientGameTest -PextraMods=<folder>" also loads the mod jars in that folder, to check they get along.
+if (project.hasProperty("extraMods")) {
+	dependencies {
+		localRuntime fileTree(dir: project.property("extraMods"), include: "*.jar")
+	}
+}
+
+// Optional: "gradlew runFinishedJar" starts the game with only the finished jar, the way players use it.
+tasks.register("runFinishedJar", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	jvmArgs.add("-Xmx1536m")
+	runDir = file("build/run/finishedJar")
+}

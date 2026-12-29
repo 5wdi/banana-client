@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * @param spot x, y, z and the way it faces while the cat is on the ground, or null
  * @param emoteNumber goes up with every emote, so the same one can be started again
  */
-public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String cape, String pet, float petSize, String emote, int emoteNumber, String totem, String kill) {
+public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String pet, float petSize, String emote, int emoteNumber, String totem, String kill) {
 	/** What you are wearing yourself, right now. */
 	public static Looks mine() {
 		String cat = "";
@@ -24,7 +24,7 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 			cat = module.isOn() ? module.id : cat;
 		}
 		return new Looks(cat, Modules.CAT_LIGHTS.chosen(), Modules.CAT_TWINKLE.chosen(), Modules.CAT_EARS.isOn(), CatLife.placeName(), CatLife.shownSpot(),
-			ClientSettings.pick("cape"), ClientSettings.pick("pet"), Pets.size(), Emotes.current(), Emotes.number(),
+			ClientSettings.pick("pet"), Pets.size(), Emotes.current(), Emotes.number(),
 			Modules.TOTEM_POPS.isOn() ? Modules.TOTEM_EFFECT.shown().getString() : "", Modules.KILL_EFFECTS.isOn() ? Modules.KILL_EFFECT.shown().getString() : "");
 	}
 
@@ -61,7 +61,6 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 			}
 			json.add("spot", spot);
 		}
-		json.addProperty("cape", this.cape);
 		json.addProperty("pet", this.pet);
 		json.addProperty("petSize", this.petSize);
 		json.addProperty("emote", this.emote);
@@ -84,7 +83,7 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 			}
 		}
 		return new Looks(text(json, "cat"), Math.max(0, Math.min(3, whole(json, "lights"))), Math.max(0, Math.min(2, whole(json, "twinkle"))), json.has("ears") && json.get("ears").getAsBoolean(), text(json, "place"), spot,
-			text(json, "cape"), text(json, "pet"), json.has("petSize") && Float.isFinite(json.get("petSize").getAsFloat()) ? json.get("petSize").getAsFloat() : 1F, text(json, "emote"), whole(json, "emoteNumber"), text(json, "totem"), text(json, "kill"));
+			text(json, "pet"), json.has("petSize") && Float.isFinite(json.get("petSize").getAsFloat()) ? json.get("petSize").getAsFloat() : 1F, text(json, "emote"), whole(json, "emoteNumber"), text(json, "totem"), text(json, "kill"));
 	}
 
 	private static String text(JsonObject json, String name) {

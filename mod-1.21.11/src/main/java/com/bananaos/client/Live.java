@@ -34,9 +34,17 @@ public final class Live {
 
 	public static void tick() {
 		ClientSettings.load();
+		Online.tick();
+		DiscordStatus.tick();
 		Minecraft minecraft = Minecraft.getInstance();
 		LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null) {
+			if (playing) {
+				Pets.left();
+				OtherCats.left();
+				Emotes.left();
+				Effects.left();
+			}
 			playing = false;
 			// Or it would still be on in the next world, and that may be a server that forbids it.
 			FreeLook.tick();
@@ -59,6 +67,9 @@ public final class Live {
 		}
 		lastHurtTime = player.hurtTime;
 		CatLife.tick();
+		Pets.tick();
+		Emotes.tick();
+		Effects.tick();
 		FreeLook.tick();
 		for (Module.Hud hud : Modules.HUDS) {
 			if (hud.isOn()) {
@@ -72,6 +83,7 @@ public final class Live {
 	}
 
 	public static void attacked(Entity target) {
+		Effects.attacked(target);
 		long now = Util.getMillis();
 		// A target can only be hurt twice a second, so faster clicks on the same one don't count.
 		if (!(target instanceof LivingEntity living) || living.isDeadOrDying() || target.getId() == lastTarget && now - lastHit < HURT_PAUSE) {

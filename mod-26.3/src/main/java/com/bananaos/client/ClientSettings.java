@@ -28,7 +28,7 @@ public final class ClientSettings {
 	public static final Map<String, float[]> PLACES = new HashMap<>();
 	/** HUD parts that were made bigger or smaller; 1 is their normal size. */
 	public static final Map<String, Float> SIZES = new HashMap<>();
-	/** What was picked from a list, like the cape, by what it is for. */
+	/** What was picked from a list, like the pet, by what it is for. */
 	private static final Map<String, String> PICKS = new HashMap<>();
 	public static final float SMALLEST = 0.5F;
 	public static final float BIGGEST = 3F;

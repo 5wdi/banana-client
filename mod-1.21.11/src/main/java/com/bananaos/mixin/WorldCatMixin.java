@@ -1,6 +1,7 @@
 package com.bananaos.mixin;
 
 import com.bananaos.client.Cosmetics;
+import com.bananaos.client.Pets;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -16,5 +17,6 @@ abstract class WorldCatMixin {
 	@Inject(method = "submitEntities", at = @At("TAIL"))
 	private void bananaos$cat(PoseStack pose, LevelRenderState state, SubmitNodeCollector collector, CallbackInfo ci) {
 		Cosmetics.inWorld(pose, collector, state.cameraRenderState.pos);
+		Pets.inWorld(pose, collector, state.cameraRenderState.pos);
 	}
 }

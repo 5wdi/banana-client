@@ -28,6 +28,8 @@ public final class ClientSettings {
 	public static final Map<String, float[]> PLACES = new HashMap<>();
 	/** HUD parts that were made bigger or smaller; 1 is their normal size. */
 	public static final Map<String, Float> SIZES = new HashMap<>();
+	/** What was picked from a list, like the pet, by what it is for. */
+	private static final Map<String, String> PICKS = new HashMap<>();
 	public static final float SMALLEST = 0.5F;
 	public static final float BIGGEST = 3F;
 	public static boolean light;
@@ -69,6 +71,20 @@ public final class ClientSettings {
 	/** How big a HUD part is; 1 is normal. */
 	public static float size(String id) {
 		return SIZES.getOrDefault(id, 1F);
+	}
+
+	/** What was picked for something, or empty for nothing. */
+	public static String pick(String what) {
+		return PICKS.getOrDefault(what, "");
+	}
+
+	public static void pick(String what, String id) {
+		if (id.isEmpty()) {
+			PICKS.remove(what);
+		} else {
+			PICKS.put(what, id);
+		}
+		save();
 	}
 
 	private static int key(String name, int otherwise) {
@@ -137,9 +153,17 @@ public final class ClientSettings {
 	static void read(JsonObject json) {
 		Set<String> on = new HashSet<>();
 		json.getAsJsonArray("on").forEach(id -> on.add(id.getAsString()));
+		Set<String> known = new HashSet<>();
+		if (json.has("keys")) {
+			known.addAll(json.getAsJsonObject("keys").keySet());
+		}
+		if (json.has("picks")) {
+			json.getAsJsonObject("picks").entrySet().forEach(entry -> PICKS.put(entry.getKey(), entry.getValue().getAsString()));
+		}
 		JsonObject places = json.getAsJsonObject("places");
 		for (Module module : Modules.ALL) {
-			module.on = on.contains(module.id);
+			// One that is new since the file was written keeps how it starts out.
+			module.on = on.contains(module.id) || module.startsOn && !known.contains(module.id);
 			readPlace(places, module.id);
 		}
 		light = json.get("light").getAsBoolean();
@@ -192,6 +216,9 @@ public final class ClientSettings {
 		json.addProperty("snap", snap);
 		// By name, as the numbers of the keys are different in newer versions of the game.
 		json.addProperty("catKey", Compat.key(catKey).getName());
+		JsonObject picks = new JsonObject();
+		PICKS.forEach(picks::addProperty);
+		json.add("picks", picks);
 		writeParts(json);
 		return json;
 	}

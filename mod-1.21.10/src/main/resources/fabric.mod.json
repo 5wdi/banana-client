@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "bananaclient",
+	"version": "${version}",
+	"name": "Banana Client",
+	"description": "The Banana Client menu on right shift: keystrokes, FPS and more on your screen, cats, and new looks for your game.",
+	"authors": ["5wdi"],
+	"contact": { "homepage": "https://discord.gg/bananaclient" },
+	"license": "MIT",
+	"icon": "assets/bananaos/icon.png",
+	"environment": "client",
+	"mixins": ["bananaos.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.17.0",
+		"minecraft": "1.21.10",
+		"java": ">=21",
+		"fabric-resource-loader-v1": "*"
+	},
+	"breaks": { "bananaos": "*" }
+}

@@ -83,7 +83,7 @@ public class BananaClientScreen extends PcScreen {
 
 	public BananaClientScreen() {
 		super(BananaOs.text("client"));
-		this.pages = Map.of(Module.Tab.CAPES, new CapesPage(this), Module.Tab.EMOTES, new EmotesPage(this), Module.Tab.PETS, new PetsPage(this), Module.Tab.FRIENDS, new FriendsPage(this), Module.Tab.GIVEAWAYS, new GiveawaysPage(this));
+		this.pages = Map.of(Module.Tab.EMOTES, new EmotesPage(this), Module.Tab.PETS, new PetsPage(this), Module.Tab.FRIENDS, new FriendsPage(this), Module.Tab.GIVEAWAYS, new GiveawaysPage(this));
 	}
 
 	private static Colors colors() {
