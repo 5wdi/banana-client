@@ -80,6 +80,9 @@ abstract class HandsMixin {
 		if (!(item.getItem() instanceof MapItem)) {
 			boolean mainRight = state == null || state.mainArm == HumanoidArm.RIGHT;
 			HandView.apply(pose, mainRight == (hand == InteractionHand.MAIN_HAND) ? 1 : -1, away);
+			if (hand == InteractionHand.MAIN_HAND) {
+				Cosmetics.petWithHand(pose, mainRight ? 1 : -1);
+			}
 		}
 		original.call(playerState, hands, partial, xRot, hand, swing, item, height, pose, collector, light);
 		pose.popPose();

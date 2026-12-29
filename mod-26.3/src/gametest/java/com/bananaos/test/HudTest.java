@@ -1,5 +1,6 @@
 package com.bananaos.test;
 
+import com.bananaos.client.BananaBlur;
 import com.bananaos.client.CatLife;
 import com.bananaos.client.ClientSettings;
 import com.bananaos.client.Compat;
@@ -16,14 +17,17 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
 /**
  * Plays with the HUD, the hands, the zoom and the mod menu in a new world and takes screenshots. Set the environment
- * variable BANANA_TEST to "hud" to run only this, or to "menu" to leave it out.
+ * variable BANANA_TEST to "hud" to run only this, to "cats" for only its newest parts, or to "menu" to leave it out.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class HudTest implements FabricClientGameTest {
@@ -55,14 +59,39 @@ public class HudTest implements FabricClientGameTest {
 			ClientSettings.SIZES.clear();
 		});
 
-		this.part("vanilla HUD", () -> this.vanilla(context));
-		this.part("editor", () -> this.editor(context));
-		this.part("Banana Hotbar", () -> this.hotbar(context));
-		this.part("hands", () -> this.hands(context));
-		this.part("zoom", () -> this.zoom(context));
-		this.part("menu", () -> this.menu(context));
+		if (!"cats".equals(System.getenv("BANANA_TEST"))) {
+			this.part("vanilla HUD", () -> this.vanilla(context));
+			this.part("editor", () -> this.editor(context));
+			this.part("Banana Hotbar", () -> this.hotbar(context));
+			this.part("hands", () -> this.hands(context));
+			this.part("zoom", () -> this.zoom(context));
+			this.part("menu", () -> this.menu(context));
+		}
+		this.part("cat on you", () -> this.catOnYou(context));
+		this.part("cat in the world", () -> this.catInWorld(context));
+		this.part("free look", () -> this.freeLook(context));
+		this.part("chat", () -> this.chat(context));
+		this.part("blur", () -> this.blur(context));
+		this.part("new settings", () -> this.newSettings(context));
+
+		// Free look must not go along into another world.
+		this.close(context);
+		context.runOnClient(mc -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			Modules.FREE_LOOK.key = InputConstants.KEY_LALT;
+			Modules.FREE_LOOK_KEY.set(1);
+			Modules.FREE_LOOK.set(true);
+		});
+		context.getInput().pressKey(InputConstants.KEY_LALT);
+		context.waitTicks(3);
+		this.check(com.bananaos.client.FreeLook.active(), "pressing the key once did not start free look");
+		this.leaveWorld(context);
+		context.waitTicks(3);
+		this.check(!com.bananaos.client.FreeLook.active(), "free look stayed on after leaving the world");
+		this.check(context.computeOnClient(mc -> mc.options.getCameraType().isFirstPerson()), "the view did not go back after leaving the world");
 
 		context.runOnClient(mc -> {
+			Modules.FREE_LOOK_KEY.reset();
 			on.forEach(Module::set);
 			keys.forEach((module, key) -> module.key = key);
 			ClientSettings.PLACES.clear();
@@ -74,8 +103,10 @@ public class HudTest implements FabricClientGameTest {
 			ClientSettings.save();
 			ClientSettings.flush();
 		});
-		this.leaveWorld(context);
+		// The test tool insists on ending at the vanilla title screen, which the mod never lets through setScreen.
+		context.runOnClient(HudTest::rawTitle);
 		if (!this.problems.isEmpty()) {
+			System.out.println("HUDTEST problems " + this.problems);
 			throw new AssertionError(String.join("; ", this.problems));
 		}
 		System.out.println("HUDTEST all passed");
@@ -319,6 +350,253 @@ public class HudTest implements FabricClientGameTest {
 		this.check(!fps.isOn(), "its key did not turn FPS off again");
 	}
 
+	private void view(ClientGameTestContext context, CameraType type, float pitch) {
+		context.runOnClient(mc -> {
+			mc.options.setCameraType(type);
+			mc.player.setXRot(pitch);
+		});
+	}
+
+	/** Makes the cat hop somewhere it would only go by itself. */
+	private static void hop(String place) {
+		try {
+			var hop = CatLife.class.getDeclaredMethod("hop", CatLife.Place.class, long.class);
+			hop.setAccessible(true);
+			hop.invoke(null, CatLife.Place.valueOf(place), Util.getMillis());
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** Skips ahead to what the cat does so many seconds after it sat down. */
+	private static void ahead(float seconds) {
+		try {
+			var at = CatLife.class.getDeclaredField("hoppedAt");
+			at.setAccessible(true);
+			at.setLong(null, Util.getMillis() - (long) (seconds * 1000));
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static float petted() {
+		try {
+			var petted = CatLife.class.getDeclaredMethod("petted");
+			petted.setAccessible(true);
+			return (float) petted.invoke(null);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private void catOnYou(ClientGameTestContext context) {
+		this.close(context);
+		this.commands(context, "clear @a", "effect clear @a", "scoreboard objectives setdisplay sidebar",
+			"execute at @a run fill ~-6 ~ ~-6 ~6 ~6 ~6 air", "execute at @a run fill ~-6 ~-1 ~-6 ~6 ~-1 ~6 grass_block");
+		context.runOnClient(mc -> {
+			Modules.CAT_LIGHTS.reset();
+			Modules.JAKES_CAT.set(true);
+			hop("HEAD");
+		});
+		this.view(context, CameraType.THIRD_PERSON_FRONT, 5F);
+		this.settle(context, 1200);
+		context.takeScreenshot("cat-1-jake-on-head");
+		context.runOnClient(mc -> Modules.BANANAS.set(true));
+		this.settle(context, 200);
+		context.takeScreenshot("cat-2-bananas-on-head");
+		context.getInput().pressKey(Modules.CAT_PET.key());
+		this.settle(context, 700);
+		this.check(context.computeOnClient(mc -> petted()) > 0.9F, "the key did not pet the cat");
+		context.takeScreenshot("cat-3-petted-on-head");
+		this.view(context, CameraType.THIRD_PERSON_BACK, 20F);
+		this.settle(context, 1500);
+		this.check(context.computeOnClient(mc -> petted()) < 0.1F, "petting never ends");
+		context.runOnClient(mc -> Modules.CAT_LIGHTS.set(1));
+		this.view(context, CameraType.THIRD_PERSON_FRONT, 10F);
+		context.runOnClient(mc -> ahead(3F));
+		context.waitTicks(4);
+		context.takeScreenshot("cat-4a-sitting-with-lights");
+		context.runOnClient(mc -> ahead(7.2F));
+		context.waitTicks(3);
+		context.takeScreenshot("cat-4-lying-with-lights");
+		context.runOnClient(mc -> ahead(11F));
+		context.waitTicks(3);
+		context.takeScreenshot("cat-5-on-its-back");
+		context.runOnClient(mc -> hop("SHOULDER"));
+		this.settle(context, 1000);
+		context.takeScreenshot("cat-6-on-shoulder");
+		this.check(context.computeOnClient(mc -> CatLife.pickUp()), "the cat could not be picked up");
+		this.settle(context, 1500);
+		context.takeScreenshot("cat-7-in-arms");
+		this.view(context, CameraType.FIRST_PERSON, 0F);
+		this.settle(context, 300);
+		context.takeScreenshot("cat-8-in-arms-yourself");
+		context.runOnClient(mc -> CatLife.pet());
+		this.settle(context, 600);
+		context.takeScreenshot("cat-9-petted-in-arms-yourself");
+		this.view(context, CameraType.THIRD_PERSON_FRONT, 5F);
+		context.runOnClient(mc -> CatLife.pet());
+		this.settle(context, 500);
+		context.takeScreenshot("cat-10-petted-in-arms");
+	}
+
+	private void catInWorld(ClientGameTestContext context) {
+		this.view(context, CameraType.FIRST_PERSON, 42F);
+		context.waitTicks(3);
+		context.getInput().pressKey(Modules.CAT_SIT.key());
+		context.waitTicks(4);
+		context.takeScreenshot("cat-11-hopping-down");
+		this.settle(context, 1200);
+		this.check(context.computeOnClient(mc -> CatLife.isSitting() && !CatLife.isHeld()), "the cat did not sit down");
+		context.takeScreenshot("cat-12-sitting");
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		this.settle(context, 500);
+		this.check(context.computeOnClient(mc -> petted()) > 0.9F, "a right click did not pet the cat");
+		context.takeScreenshot("cat-13-petting-it");
+		for (int i = 1; i <= 3; i++) {
+			int each = i;
+			context.runOnClient(mc -> Modules.CAT_LIGHTS.set(each));
+			this.settle(context, 1300);
+			context.takeScreenshot("cat-14-lights-" + i);
+		}
+		// Around it, to see its side.
+		double[] around = context.computeOnClient(mc -> new double[] {mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+		System.out.println("HUDTEST player at " + java.util.Arrays.toString(around));
+		this.commands(context, String.format(java.util.Locale.ROOT, "tp @a %.2f %.2f %.2f 90 40", around[0] + 2, around[1], around[2] + 1.9));
+		this.settle(context, 1500);
+		System.out.println("HUDTEST player at " + context.computeOnClient(mc -> mc.player.position().toString()));
+		context.takeScreenshot("cat-15-from-the-side");
+		context.runOnClient(mc -> Modules.JAKES_CAT.set(true));
+		this.commands(context, "time set midnight");
+		this.settle(context, 1500);
+		context.takeScreenshot("cat-16-at-night");
+		this.commands(context, "time set noon", "execute at @a run fill ~-6 ~-1 ~-6 ~6 ~-1 ~6 air", "execute at @a run fill ~-6 ~-2 ~-6 ~6 ~-2 ~6 stone");
+		System.out.println("HUDTEST player at " + context.computeOnClient(mc -> mc.player.position().toString()));
+		this.settle(context, 2500);
+		this.check(!context.computeOnClient(mc -> CatLife.isSitting()), "the cat stayed in the air without its block");
+		context.runOnClient(mc -> Modules.JAKES_CAT.set(false));
+		this.view(context, CameraType.FIRST_PERSON, 0F);
+	}
+
+	private void freeLook(ClientGameTestContext context) {
+		this.close(context);
+		context.runOnClient(mc -> {
+			Modules.FREE_LOOK.key = InputConstants.KEY_LALT;
+			Modules.FREE_LOOK.set(true);
+		});
+		// The game leaves out the first movement after a screen was closed.
+		context.getInput().moveCursor(20, 0);
+		context.waitTicks(3);
+		context.getInput().moveCursor(20, 0);
+		context.waitTicks(3);
+		float before = context.computeOnClient(mc -> mc.player.getYRot());
+		context.getInput().holdKey(InputConstants.KEY_LALT);
+		context.waitTicks(2);
+		context.getInput().moveCursor(400, 60);
+		context.waitTicks(3);
+		float player = context.computeOnClient(mc -> mc.player.getYRot());
+		float camera = context.computeOnClient(HudTest::cameraYaw);
+		context.takeScreenshot("cat-17-free-look");
+		this.check(Math.abs(player - before) < 0.01F, "free look turned the player from " + before + " to " + player);
+		this.check(Math.abs(Mth.wrapDegrees(camera - before)) > 10F, "free look only turned the view to " + camera + " from " + before);
+		context.getInput().releaseKey(InputConstants.KEY_LALT);
+		context.waitTicks(3);
+		this.check(context.computeOnClient(mc -> mc.options.getCameraType().isFirstPerson() && Math.abs(Mth.wrapDegrees(cameraYaw(mc) - mc.player.getYRot())) < 0.01F), "the view did not go back after free look");
+		context.getInput().moveCursor(200, 0);
+		context.waitTicks(3);
+		this.check(context.computeOnClient(mc -> mc.player.getYRot()) != before, "the mouse does not turn the player anymore after free look");
+		context.runOnClient(mc -> Modules.FREE_LOOK.set(false));
+	}
+
+	private void chat(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			clearChat(mc);
+			say(mc, "<Friend> no tweaks yet");
+			say(mc, "<Friend> no tweaks yet");
+			Modules.CHAT_TWEAKS.set(true);
+			for (int i = 0; i < 3; i++) {
+				say(mc, "<Friend> wanna see my cat? It has a very long story that goes on and on until it needs a second line in here");
+			}
+			String you = mc.player.getGameProfile().name();
+			say(mc, "<Friend> hey " + you + ", look!");
+			say(mc, "<" + you + "> hi, I am " + you.substring(1));
+		});
+		context.waitTicks(1);
+		context.takeScreenshot("cat-18-chat-moving");
+		this.settle(context, 400);
+		context.takeScreenshot("cat-19-chat");
+		List<String> lines = context.computeOnClient(HudTest::chatLines);
+		System.out.println("HUDTEST chat " + lines);
+		this.check(lines.size() == 5, "the chat has " + lines.size() + " messages instead of 5");
+		this.check(lines.size() > 2 && lines.get(2).endsWith("(x3)") && lines.get(2).startsWith("["), "repeats were not stacked");
+		context.runOnClient(mc -> {
+			for (int i = 0; i < 150; i++) {
+				say(mc, "line " + i);
+			}
+		});
+		this.check(context.computeOnClient(HudTest::chatLines).size() == 155, "the longer history does not work");
+		context.runOnClient(mc -> {
+			Modules.CHAT_TWEAKS.set(false);
+			clearChat(mc);
+		});
+	}
+
+	private void blur(ClientGameTestContext context) {
+		this.view(context, CameraType.FIRST_PERSON, 5F);
+		context.waitTicks(5);
+		int frames = BananaBlur.frames();
+		context.runOnClient(mc -> {
+			Modules.BLUR_STRENGTH.set(80F);
+			Modules.BANANA_BLUR.set(true);
+		});
+		this.settle(context, 400);
+		context.takeScreenshot("cat-20-blur-standing-still");
+		for (int i = 0; i < 6; i++) {
+			context.runOnClient(mc -> mc.player.turn(60, 0));
+			context.waitTicks(1);
+		}
+		context.takeScreenshot("cat-21-blur-turning");
+		this.settle(context, 1500);
+		context.takeScreenshot("cat-22-blur-over");
+		this.check(BananaBlur.frames() > frames + 5, "the blur drew " + (BananaBlur.frames() - frames) + " pictures");
+		context.runOnClient(mc -> {
+			Modules.BLUR_STRENGTH.reset();
+			Modules.BANANA_BLUR.set(false);
+		});
+	}
+
+	private void newSettings(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			ClientSettings.tab = Module.Tab.COSMETICS;
+			Modules.BANANAS.set(true);
+		});
+		context.setScreen(BananaClientScreen::new);
+		this.settle(context, 1200);
+		context.takeScreenshot("cat-23-cosmetics");
+		this.rightClick(context, "client.module.head_cat");
+		this.settle(context, 500);
+		this.click(context, "client.option.pet");
+		context.waitTicks(2);
+		context.getInput().pressKey(InputConstants.KEY_K);
+		context.waitTicks(2);
+		this.check(context.computeOnClient(mc -> Modules.CAT_PET.key()) == InputConstants.KEY_K, "the key for petting could not be changed");
+		context.takeScreenshot("cat-24-cat-settings");
+		context.runOnClient(mc -> {
+			Modules.CAT_PET.reset();
+			Modules.CAT_LIGHTS.reset();
+			Modules.BANANAS.set(false);
+			ClientSettings.tab = Module.Tab.VISUALS;
+		});
+		this.close(context);
+		context.setScreen(BananaClientScreen::new);
+		this.settle(context, 900);
+		context.takeScreenshot("cat-25-visuals");
+		this.rightClick(context, "client.module.chat_tweaks");
+		this.settle(context, 500);
+		context.takeScreenshot("cat-26-chat-settings");
+		this.close(context);
+	}
+
 	// --- getting in and out ---
 
 	private void enterWorld(ClientGameTestContext context) {
@@ -356,8 +634,6 @@ public class HudTest implements FabricClientGameTest {
 		// The game forgets the world before it has finished saving, so wait for the end of that too.
 		context.waitFor(mc -> mc.level == null && mc.getSingleplayerServer() == null && !leaving(mc), 2400);
 		context.waitTicks(5);
-		// The test tool insists on ending at the vanilla title screen, which the mod never lets through setScreen.
-		context.runOnClient(HudTest::rawTitle);
 	}
 
 	private static boolean named(String screen) {
@@ -451,6 +727,29 @@ public class HudTest implements FabricClientGameTest {
 
 	private static float fov(Minecraft mc) {
 		return mc.gameRenderer.mainCamera().getFov();
+	}
+
+	private static float cameraYaw(Minecraft mc) {
+		return mc.gameRenderer.mainCamera().yRot();
+	}
+
+	private static void say(Minecraft mc, String text) {
+		mc.gui.hud.getChat().addClientSystemMessage(Component.literal(text));
+	}
+
+	private static void clearChat(Minecraft mc) {
+		mc.gui.hud.getChat().clearMessages(false);
+	}
+
+	/** Newest first. */
+	private static List<String> chatLines(Minecraft mc) {
+		try {
+			var field = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
+			field.setAccessible(true);
+			return ((List<?>) field.get(mc.gui.hud.getChat())).stream().map(message -> ((net.minecraft.client.multiplayer.chat.GuiMessage) message).content().getString()).toList();
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static boolean leaving(Minecraft mc) {

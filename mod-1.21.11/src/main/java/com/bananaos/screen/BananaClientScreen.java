@@ -74,6 +74,8 @@ public class BananaClientScreen extends PcScreen {
 	private long settingsAt;
 	/** Waiting for the new key of the module that was right-clicked. */
 	private boolean askingModuleKey;
+	@Nullable
+	private Option askingOption;
 
 	public BananaClientScreen() {
 		super(BananaOs.text("client"));
@@ -489,7 +491,7 @@ public class BananaClientScreen extends PcScreen {
 		Ui.opacity(this.opacity * appeared);
 		float noteY = keyY + KEY_ROW + GAP + 6;
 		if (noteY + 28 < y + h) {
-			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.view"), cardW - 8), x + 16, noteY, c.muted);
+			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.cat"), cardW - 8), x + 16, noteY, c.muted);
 			Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, BananaOs.text("client.cosmetics.you"), cardW - 8), x + 16, noteY + 18, c.muted);
 		}
 		if (!wide) {
@@ -564,6 +566,7 @@ public class BananaClientScreen extends PcScreen {
 				this.search(false);
 				this.askingKey = false;
 				this.askingModuleKey = false;
+				this.askingOption = null;
 				this.settings = module;
 				this.settingsAt = Util.getMillis();
 			}
@@ -573,6 +576,7 @@ public class BananaClientScreen extends PcScreen {
 	private void closeSettings() {
 		this.settings = null;
 		this.askingModuleKey = false;
+		this.askingOption = null;
 	}
 
 	private static float widest(Option option) {
@@ -589,7 +593,7 @@ public class BananaClientScreen extends PcScreen {
 	}
 
 	private static float optionHeight(Option option, float w) {
-		return option.choices.length == 0 ? 50 : oneLine(option, w) ? 42 : 62;
+		return option.isKey ? KEY_ROW + 8 : option.choices.length == 0 ? 50 : oneLine(option, w) ? 42 : 62;
 	}
 
 	private void drawSettings(Module module, float x, float y, float w, float h, Colors c, long now) {
@@ -641,10 +645,22 @@ public class BananaClientScreen extends PcScreen {
 
 		float rowY = top + 70;
 		Component keyName = module.holdsKey ? BananaOs.text("client.settings.hold", module.name.getString().toLowerCase(Locale.ROOT)) : BananaOs.text("client.settings.toggle");
-		this.drawKey("client.settings.key", keyName, module.key, this.askingModuleKey, inner, rowY, innerW, opened, c, () -> this.askingModuleKey = !this.askingModuleKey, () -> this.setKey(module, 0));
+		this.drawKey("client.settings.key", keyName, module.key, this.askingModuleKey, inner, rowY, innerW, opened, c, () -> {
+			this.askingOption = null;
+			this.askingModuleKey = !this.askingModuleKey;
+		}, () -> this.setKey(module, 0));
 		rowY += KEY_ROW + 14;
 		for (Option option : module.options) {
-			if (option.choices.length == 0) {
+			if (option.isKey) {
+				this.drawKey("client.option." + option.id, option.name, option.key(), this.askingOption == option, inner, rowY, innerW, opened, c, () -> {
+					this.askingModuleKey = false;
+					this.askingOption = this.askingOption == option ? null : option;
+				}, () -> {
+					this.askingOption = null;
+					option.setKey(0);
+					ClientSettings.save();
+				});
+			} else if (option.choices.length == 0) {
 				this.drawNumber(option, inner, rowY, innerW, c);
 			} else {
 				this.drawChoices(option, inner, rowY, innerW, c);
@@ -763,7 +779,7 @@ public class BananaClientScreen extends PcScreen {
 
 	/** Whether the next key belongs to this menu, as part of a search or as a new key for something. */
 	public boolean isTyping() {
-		return this.askingKey || this.askingModuleKey || this.searching;
+		return this.askingKey || this.askingModuleKey || this.askingOption != null || this.searching;
 	}
 
 	private void move(float mouseX, float mouseY) {
@@ -819,7 +835,7 @@ public class BananaClientScreen extends PcScreen {
 
 	@Override
 	protected boolean onKey(KeyEvent event) {
-		if (this.askingKey || this.askingModuleKey) {
+		if (this.askingKey || this.askingModuleKey || this.askingOption != null) {
 			this.setAskedKey(event);
 			return true;
 		}
@@ -858,9 +874,17 @@ public class BananaClientScreen extends PcScreen {
 			}
 			return;
 		}
+		boolean clear = event.key() == InputConstants.KEY_BACKSPACE || event.key() == InputConstants.KEY_DELETE;
+		if (this.askingOption != null) {
+			if (!event.isEscape()) {
+				this.askingOption.setKey(clear ? 0 : event.key());
+				ClientSettings.save();
+			}
+			this.askingOption = null;
+			return;
+		}
 		this.askingModuleKey = false;
 		if (this.settings != null && !event.isEscape()) {
-			boolean clear = event.key() == InputConstants.KEY_BACKSPACE || event.key() == InputConstants.KEY_DELETE;
 			this.setKey(this.settings, clear ? 0 : event.key());
 		}
 	}

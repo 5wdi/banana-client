@@ -1,6 +1,7 @@
 package com.bananaos.mixin;
 
 import com.bananaos.client.Compat;
+import com.bananaos.client.FreeLook;
 import com.bananaos.client.Live;
 import com.bananaos.client.Zoom;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -46,6 +47,8 @@ abstract class MouseHandlerMixin {
 
 	@WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
 	private void bananaos$turn(LocalPlayer player, double x, double y, Operation<Void> original) {
-		original.call(player, Zoom.turn(x), Zoom.turn(y));
+		if (!FreeLook.turn(Zoom.turn(x), Zoom.turn(y))) {
+			original.call(player, Zoom.turn(x), Zoom.turn(y));
+		}
 	}
 }

@@ -4,7 +4,8 @@
 
 A free Fabric mod for Minecraft 1.21.11 and 26.3.
 
-- **Banana Client** is the mod menu on Right Shift: keystrokes, FPS, ping, compass and more on your screen, an editor to drag them around, and cosmetics like cat ears and a cat on your head, on your shoulder or in your arms (press U) (Bananas or Jakes Cat).
+- **Banana Client** is the mod menu on Right Shift: keystrokes, FPS, ping, compass and more on your screen, and an editor to move and resize them and Minecraft's own HUD. There is also a Banana Hotbar, Zoom, Hand FOV, Free Look, Chat Tweaks and Banana Blur (motion blur). Right click a mod for its key and settings.
+- **Bananas and Jakes Cat** ride on your head or shoulder, or lie in your arms (press U). Press H or right click one to pet it, press J to sit it down on the block you look at or call it back, and give it Christmas lights in its settings.
 - **Banana OS** has that menu too, and also turns the title screen into a PC with a startup screen, a lock screen, a desktop and a Start menu.
 
 ![The Banana Client menu](website/img/menu.jpg)

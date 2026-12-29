@@ -95,7 +95,12 @@ public final class ClientSettings {
 			for (Option option : module.options) {
 				String id = module.id + "." + option.id;
 				if (json.has("options") && json.getAsJsonObject("options").has(id)) {
-					option.set(json.getAsJsonObject("options").get(id).getAsFloat());
+					if (option.isKey) {
+						String name = json.getAsJsonObject("options").get(id).getAsString();
+						option.setKey(name.isEmpty() ? 0 : key(name, option.key()));
+					} else {
+						option.set(json.getAsJsonObject("options").get(id).getAsFloat());
+					}
 				}
 			}
 		}
@@ -118,7 +123,9 @@ public final class ClientSettings {
 			// Also when it has none, as some start out with one.
 			keys.addProperty(module.id, module.key == 0 ? "" : Compat.key(module.key).getName());
 			for (Option option : module.options) {
-				if (!option.isNormal()) {
+				if (option.isKey && !option.isNormal()) {
+					options.addProperty(module.id + "." + option.id, option.key() == 0 ? "" : Compat.key(option.key()).getName());
+				} else if (!option.isNormal()) {
 					options.addProperty(module.id + "." + option.id, option.get());
 				}
 			}

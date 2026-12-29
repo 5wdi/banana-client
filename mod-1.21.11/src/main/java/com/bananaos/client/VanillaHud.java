@@ -65,6 +65,21 @@ public enum VanillaHud {
 
 	/** Draws a part the way the game does, where the player wants it. */
 	public void draw(Matrix3x2fStack pose, Runnable game) {
+		float slide = this == CHAT ? ChatTweaks.slide() : 0F;
+		if (slide > 0.01F) {
+			pose.pushMatrix();
+			pose.translate(0F, slide);
+			try {
+				this.place(pose, game);
+			} finally {
+				pose.popMatrix();
+			}
+		} else {
+			this.place(pose, game);
+		}
+	}
+
+	private void place(Matrix3x2fStack pose, Runnable game) {
 		if (!ClientSettings.PLACES.containsKey(this.id) && !ClientSettings.SIZES.containsKey(this.id) && !editing()) {
 			game.run();
 			return;

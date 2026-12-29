@@ -33,7 +33,7 @@ public class MenuTest implements FabricClientGameTest {
 	private final List<String> problems = new ArrayList<>();
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if ("hud".equals(System.getenv("BANANA_TEST"))) {
+		if (System.getenv("BANANA_TEST") instanceof String only && !only.equals("menu")) {
 			context.waitForScreen(BootScreen.class);
 			context.runOnClient(HudTest::rawTitle);
 			return;

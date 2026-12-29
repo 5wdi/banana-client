@@ -1,11 +1,17 @@
 package com.bananaos.client;
 
 import com.bananaos.mixin.BossHealthOverlayAccessor;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.renderpearl.api.GpuFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.LightCoordsUtil;
 import org.jspecify.annotations.Nullable;
 
 /** The few things that work differently between Minecraft versions; the rest of this package is the same in all of them. */
@@ -45,6 +51,16 @@ public final class Compat {
 		} else {
 			Minecraft.getInstance().textInputManager().stopTextInput(screen);
 		}
+	}
+
+	/** How bright it is somewhere, the way the game wants it for drawing. */
+	static int light(ClientLevel level, BlockPos pos) {
+		return LightCoordsUtil.getLightCoords(level, pos);
+	}
+
+	/** A picture on the graphics card, without depth. */
+	static RenderTarget picture(int width, int height) {
+		return new TextureTarget("Banana Blur", width, height, GpuFormat.RGBA8_UNORM, null);
 	}
 
 	static int bossBars() {
