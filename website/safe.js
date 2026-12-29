@@ -6,8 +6,8 @@
     client: {name: "Just the mod menu", text: "Only the Right Shift menu: 14 UI modules, 5 visuals, cosmetics and Edit UI. Your title screen stays normal."}};
   // Update these when a new version comes out: SHA-256 of each file.
   const NOW = [
-    ["os", "1.21.11", "2d2df92db8285707d9f57c6034eaaa719bad02d19aeea8fbd48d4f37576968cc", 1128293], ["os", "26.3", "2ef58834059e70ed85524495dacbd231f7ee78cbc04c18aaf4cd25191e503c8c", 1154915],
-    ["client", "1.21.11", "bb7218dbaa5de97929d4b4bb67223f73b465592d1d8539d1e6a06438fe7b3f41", 594017], ["client", "26.3", "b4b9cd8a3fa27aa7b65a222fb39cfcd472b864df230fe6a952b71ef1bdfb6fd3", 619952]];
+    ["os", "1.21.11", "2d2df92db8285707d9f57c6034eaaa719bad02d19aeea8fbd48d4f37576968cc", 1130272], ["os", "26.3", "2ef58834059e70ed85524495dacbd231f7ee78cbc04c18aaf4cd25191e503c8c", 1156909],
+    ["client", "1.21.11", "bb7218dbaa5de97929d4b4bb67223f73b465592d1d8539d1e6a06438fe7b3f41", 595981], ["client", "26.3", "b4b9cd8a3fa27aa7b65a222fb39cfcd472b864df230fe6a952b71ef1bdfb6fd3", 621929]];
   const OLD = {
     "e8ded285fb63043f57c4ab365f704bb07358837364e882627634eaac8a0c0d8b": "1.9.0 for 1.21.11", "23c4b09f50440290460a3fbb6295966d1a05d6af33569395e941adff5a785e8a": "1.9.0 for 26.3", "134e8b0034df4e47139f28a3ca7afdb09a3ce7b04727080f1961a7d7b08e16c9": "1.9.0 for 1.21.11", "05ce01b490deb35dc52524c3650405c9b0d0283cec98376f6febbbdf9a803e5b": "1.9.0 for 26.3",
     "17b1b31ad723a793f525532d2604b6c05afd8c6931f740118cb6c73c66d198be": "1.8.0 for 1.21.11", "5a271c2d6556578512b6ca5f97f8aff0d03e0ef079638ff3344d12af4d995160": "1.8.0 for 26.3", "fd25fdf2e996807d0920382f69bad91ce9b521c00a2b2b1b3e3bdcd21f8c913a": "1.8.0 for 1.21.11, just the menu", "d25b3b44b4e21fd5bdab446829bb4dea38ecaf760b92df236475d392e24058d8": "1.8.0 for 26.3, just the menu",
