@@ -1,8 +1,12 @@
 // Who is it really? See "Proving who you are" in PROTOCOL.md.
 import { DAY, MINUTE, SECOND, cleanUuid, packUuids, text } from "./clean.js";
+import { BUILT_IN } from "./keys.js";
 
 const KEYS = "https://api.minecraftservices.com/publickeys";
-const NAMES = ["https://api.minecraftservices.com/minecraft/profile/lookup/", "https://sessionserver.mojang.com/session/minecraft/profile/"];
+const NAMES = ["https://api.minecraftservices.com/minecraft/profile/lookup/", "https://api.mojang.com/user/profile/", "https://sessionserver.mojang.com/session/minecraft/profile/"];
+
+/** A public account to try the names with. */
+const TEST_PLAYER = "069a79f444e94726a5befca90e38aaf5";
 
 /** Base64 to bytes, or null if it isn't any. */
 export function fromBase64(value) {
@@ -36,16 +40,20 @@ export class MojangKeys {
 	tried = -Infinity;
 	loading = null;
 
-	/** @param read gives what `write` got last, or nothing */
-	constructor(read, write) {
+	/**
+	 * @param read gives what `write` got last, or nothing
+	 * @param builtIn the keys to start with when Mojang never answered us
+	 */
+	constructor(read, write, builtIn = BUILT_IN) {
+		this.builtIn = builtIn;
 		this.read = read;
 		this.write = write;
 	}
 
-	/** True or false, or null when we have no keys and can't get them. */
+	/** True or false, or null when it can't be told because our keys may be out of date and we can't get newer ones. */
 	async signed(signature, data) {
 		if (!this.keys) {
-			await this.use(this.read());
+			await this.use(this.read() ?? { at: 0, keys: this.builtIn });
 		}
 		if (this.keys.length === 0 || Date.now() - this.at > DAY) {
 			await this.refresh();
@@ -57,7 +65,7 @@ export class MojangKeys {
 		if (await this.refresh() && await this.matches(signature, data)) {
 			return true;
 		}
-		return this.keys.length === 0 ? null : false;
+		return this.keys.length === 0 || Date.now() - this.at > DAY ? null : false;
 	}
 
 	async matches(signature, data) {
@@ -137,6 +145,25 @@ export async function lookUpName(uuid) {
 		}
 	}
 	return null;
+}
+
+let health = null;
+
+/** What Mojang answers this server, as plain text. Asked at most once a minute, however often somebody looks. */
+export function mojangHealth() {
+	if (health === null || Date.now() - health.at > MINUTE) {
+		const ask = async (address) => {
+			try {
+				const answer = await fetch(address, { signal: AbortSignal.timeout(5 * SECOND) });
+				await answer.body?.cancel();
+				return `${new URL(address).host}${new URL(address).pathname.replace(TEST_PLAYER, "...")} ${answer.status}`;
+			} catch (error) {
+				return `${new URL(address).host} ${error?.name}`;
+			}
+		};
+		health = { at: Date.now(), text: Promise.all([KEYS, ...NAMES.map((each) => each + TEST_PLAYER)].map(ask)).then((lines) => lines.join("\n") + "\n") };
+	}
+	return health.text;
 }
 
 async function getJson(address) {

@@ -54,6 +54,7 @@ Cloudflare's free plan stops at 100,000 requests a day, and 20 messages count as
 | `src/index.js` | The front door, and the Durable Object that sleeps while nobody talks |
 | `src/room.js` | Who is online, logging in, looks |
 | `src/identity.js` | Checks with Mojang's keys that a player is real |
+| `src/keys.js` | Mojang's public keys, for when Mojang doesn't answer the server |
 | `src/friends.js` | Friends and requests |
 | `src/giveaways.js` | Giveaways and picking the winners |
 | `src/clean.js` | Limits, and making everything from players safe |

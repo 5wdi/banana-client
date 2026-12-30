@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { mojangHealth } from "./identity.js";
 import { Room } from "./room.js";
 
 /** The front door. Everybody gets sent to the one and only room. */
@@ -7,6 +8,9 @@ export default {
 		const path = new URL(request.url).pathname;
 		if (path === "/v1" && request.method === "GET" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
 			return env.ONLINE.get(env.ONLINE.idFromName("main")).fetch(request);
+		}
+		if (path === "/health" && request.method === "GET") {
+			return new Response(await mojangHealth());
 		}
 		return path === "/" ? new Response("Banana Client online works.\n") : new Response("Nothing here.\n", { status: 404 });
 	},
