@@ -1,0 +1,5 @@
+{
+	"click_soft": { "sounds": ["bananaos:click_soft"] },
+	"click_bubble": { "sounds": ["bananaos:click_bubble"] },
+	"click_key": { "sounds": ["bananaos:click_key"] }
+}

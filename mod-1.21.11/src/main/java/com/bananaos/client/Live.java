@@ -36,6 +36,7 @@ public final class Live {
 		ClientSettings.load();
 		Online.tick();
 		DiscordStatus.tick();
+		Music.tick();
 		Minecraft minecraft = Minecraft.getInstance();
 		LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null) {
@@ -43,6 +44,7 @@ public final class Live {
 				Pets.left();
 				OtherCats.left();
 				Effects.left();
+				LyricsSky.left();
 			}
 			playing = false;
 			// Or it would still be on in the next world, and that may be a server that forbids it.

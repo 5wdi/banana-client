@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Moves and resizes the UI parts and Minecraft's own HUD over the game, either jumping into line (snap) or gliding freely (smooth). */
 public class HudEditorScreen extends PcScreen {
-	private static final int YELLOW = HudRenderer.YELLOW;
 	private static final float EDGE = 8;
 	private static final float GAP = 6;
 	private static final float GRID = 32;
@@ -84,12 +83,12 @@ public class HudEditorScreen extends PcScreen {
 		}
 		if (this.moving) {
 			if (!Float.isNaN(this.lineX)) {
-				Ui.glow(this.lineX, 0, 1, h, 0, 5, Ui.alpha(YELLOW, 0.35F));
-				Ui.rect(this.lineX, 0, 1.5F, h, YELLOW);
+				Ui.glow(this.lineX, 0, 1, h, 0, 5, Ui.alpha(HudRenderer.YELLOW, 0.35F));
+				Ui.rect(this.lineX, 0, 1.5F, h, HudRenderer.YELLOW);
 			}
 			if (!Float.isNaN(this.lineY)) {
-				Ui.glow(0, this.lineY, w, 1, 0, 5, Ui.alpha(YELLOW, 0.35F));
-				Ui.rect(0, this.lineY, w, 1.5F, YELLOW);
+				Ui.glow(0, this.lineY, w, 1, 0, 5, Ui.alpha(HudRenderer.YELLOW, 0.35F));
+				Ui.rect(0, this.lineY, w, 1.5F, HudRenderer.YELLOW);
 			}
 		}
 		if (lit != null) {
@@ -128,13 +127,13 @@ public class HudEditorScreen extends PcScreen {
 		float out = (part.vanilla() ? 1 : 3) + 2 * strength;
 		float radius = part.vanilla() ? 6 : 11;
 		float quiet = part.vanilla() ? part.empty() ? 0.22F : 0.3F : 0.44F;
-		int color = Ui.alpha(Ui.over(0xFF55555A, Ui.alpha(YELLOW, strength)), quiet + (1F - quiet) * strength);
+		int color = Ui.alpha(Ui.over(0xFF55555A, Ui.alpha(HudRenderer.YELLOW, strength)), quiet + (1F - quiet) * strength);
 		if (part.empty()) {
 			Ui.round(part.x() - out, part.y() - out, part.w() + out * 2, part.h() + out * 2, radius, Ui.alpha(0x111114, 0.25F + 0.3F * strength));
 		}
 		Ui.stroke(part.x() - out, part.y() - out, part.w() + out * 2, part.h() + out * 2, radius, color);
 		if (part.empty()) {
-			Ui.centered(Ui.Type.CAPTION, part.name(), part.x() + part.w() / 2, part.y() + part.h() / 2, Ui.over(0xFF8E8E95, Ui.alpha(YELLOW, strength)));
+			Ui.centered(Ui.Type.CAPTION, part.name(), part.x() + part.w() / 2, part.y() + part.h() / 2, Ui.over(0xFF8E8E95, Ui.alpha(HudRenderer.YELLOW, strength)));
 		}
 	}
 
@@ -146,9 +145,9 @@ public class HudEditorScreen extends PcScreen {
 		this.draggable("size." + part.id(), x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE, (mouseX, mouseY) -> this.resize(part, mouseX, mouseY));
 		float strong = this.slide("handle", this.resize != null || this.isHovered("size." + part.id()) ? 1F : 0F);
 		float dot = 6 + 2 * strong;
-		Ui.glow(x - dot, y - dot, dot * 2, dot * 2, dot, 8, Ui.alpha(YELLOW, 0.3F + 0.3F * strong));
+		Ui.glow(x - dot, y - dot, dot * 2, dot * 2, dot, 8, Ui.alpha(HudRenderer.YELLOW, 0.3F + 0.3F * strong));
 		Ui.round(x - dot, y - dot, dot * 2, dot * 2, dot, 0xFF2B2410);
-		Ui.gradient(x - dot + 2, y - dot + 2, dot * 2 - 4, dot * 2 - 4, dot - 2, YELLOW, HudRenderer.ORANGE);
+		Ui.gradient(x - dot + 2, y - dot + 2, dot * 2 - 4, dot * 2 - 4, dot - 2, HudRenderer.YELLOW, HudRenderer.ORANGE);
 	}
 
 	/** What the part is called, above or below it, and its size while that changes. */
@@ -167,7 +166,7 @@ public class HudEditorScreen extends PcScreen {
 		if (y < 4) {
 			y = part.y() + part.h() + 12;
 		}
-		Ui.card(x, y, width, 22, 8, 0xF2111114, Ui.alpha(YELLOW, 0.45F));
+		Ui.card(x, y, width, 22, 8, 0xF2111114, Ui.alpha(HudRenderer.YELLOW, 0.45F));
 		Ui.centered(Ui.Type.CAPTION, text, x + width / 2, y + 11, Ui.WHITE);
 	}
 
@@ -207,16 +206,16 @@ public class HudEditorScreen extends PcScreen {
 		}
 		Ui.opacity(shown);
 		Ui.glow(x, y + 6, barW, BAR_HEIGHT, 16, 26, 0x80000000);
-		Ui.glow(x, y, barW, BAR_HEIGHT, 16, 30, Ui.alpha(YELLOW, 0.12F));
-		Ui.card(x, y, barW, BAR_HEIGHT, 16, 0xF2111114, Ui.alpha(YELLOW, 0.35F));
+		Ui.glow(x, y, barW, BAR_HEIGHT, 16, 30, Ui.alpha(HudRenderer.YELLOW, 0.12F));
+		Ui.card(x, y, barW, BAR_HEIGHT, 16, 0xF2111114, Ui.alpha(HudRenderer.YELLOW, 0.35F));
 		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, ClientSettings.snap ? snapHint : smoothHint, barW - 20), w / 2, y + 20, 0xFFB9B9BF);
 
 		float left = (w - buttonsW) / 2;
 		float top = y + 40;
 		Ui.round(left, top, half * 2 + 6, 40, 12, 0xFF1F1F24);
 		float side = this.choice.spring(ClientSettings.snap ? 0F : 1F);
-		Ui.glow(left + 3 + half * side, top + 3, half, 34, 10, 9, Ui.alpha(YELLOW, 0.25F));
-		Ui.gradient(left + 3 + half * side, top + 3, half, 34, 10, YELLOW, HudRenderer.ORANGE);
+		Ui.glow(left + 3 + half * side, top + 3, half, 34, 10, 9, Ui.alpha(HudRenderer.YELLOW, 0.25F));
+		Ui.gradient(left + 3 + half * side, top + 3, half, 34, 10, HudRenderer.YELLOW, HudRenderer.ORANGE);
 		this.choose("edit.snap", snap, left + 3, top + 3, half, 1F - Math.min(1F, Math.max(0F, side)), true);
 		this.choose("edit.smooth", smooth, left + 3 + half, top + 3, half, Math.min(1F, Math.max(0F, side)), false);
 
@@ -230,8 +229,8 @@ public class HudEditorScreen extends PcScreen {
 		Ui.centered(Ui.Type.STRONG, reset, buttonX + resetW / 2, top + 20, Ui.WHITE);
 		buttonX += resetW + 8;
 		glow = this.press("edit.done", done, buttonX, top + 2, doneW, this::onClose);
-		Ui.glow(buttonX, top + 2, doneW, 36, 10, 11, Ui.alpha(YELLOW, 0.3F * glow));
-		Ui.gradient(buttonX, top + 2, doneW, 36, 10, YELLOW, HudRenderer.ORANGE);
+		Ui.glow(buttonX, top + 2, doneW, 36, 10, 11, Ui.alpha(HudRenderer.YELLOW, 0.3F * glow));
+		Ui.gradient(buttonX, top + 2, doneW, 36, 10, HudRenderer.YELLOW, HudRenderer.ORANGE);
 		Ui.centered(Ui.Type.STRONG, done, buttonX + doneW / 2, top + 20, 0xFF2B2410);
 		Ui.opacity(1F);
 	}

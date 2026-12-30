@@ -9,13 +9,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import org.jspecify.annotations.Nullable;
 
 /** The few things that work differently between Minecraft versions; the rest of this package is the same in all of them. */
 public final class Compat {
+	private static final Identifier CLICK = Identifier.withDefaultNamespace("ui.button.click");
+
 	private Compat() {
 	}
 
@@ -61,6 +65,11 @@ public final class Compat {
 	/** A picture on the graphics card, without depth. */
 	static RenderTarget picture(int width, int height) {
 		return new TextureTarget("Banana Blur", width, height, false, GpuFormat.RGBA8_UNORM);
+	}
+
+	/** Whether a sound is the click of the game's own buttons. */
+	static boolean isClick(SoundInstance sound) {
+		return CLICK.equals(sound.getIdentifier());
 	}
 
 	static int bossBars() {

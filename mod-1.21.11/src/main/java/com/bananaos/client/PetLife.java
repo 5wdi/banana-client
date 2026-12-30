@@ -317,6 +317,13 @@ public final class PetLife {
 		return Math.max(4.5F, 2.6F + this.kind.wide * this.armsScale(partial) * 16F * 0.42F);
 	}
 
+	/** Just above it, wherever it is, for its name. */
+	Vec3 top(float partial) {
+		float held = this.inArms(partial);
+		float scale = Mth.lerp(held, this.scale(partial), this.armsScale(partial));
+		return this.position(partial, false).add(0, Math.max(0.3F, this.kind.tall * scale) + 0.16F, 0);
+	}
+
 	/** The room it takes up where it is now, for looking at it. */
 	AABB looks() {
 		float scale = this.scale(1F);

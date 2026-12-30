@@ -2,6 +2,7 @@ package com.bananaos.screen;
 
 import com.bananaos.Ui;
 import com.bananaos.client.ClientSettings;
+import com.bananaos.client.HudRenderer;
 import com.bananaos.client.Online;
 import com.bananaos.client.Toasts;
 import java.util.List;
@@ -166,9 +167,9 @@ final class FriendsPage extends Page {
 		Ui.opacity(this.screen.opacity * appeared);
 		y += (1F - appeared) * 22 - 2 * glow;
 		if (glow > 0.02F || lit > 0.02F) {
-			Ui.glow(x, y + 2, w, SWITCH, 12, 8 + 6 * glow, Ui.alpha(BananaClientScreen.YELLOW, 0.1F * lit + 0.14F * glow));
+			Ui.glow(x, y + 2, w, SWITCH, 12, 8 + 6 * glow, Ui.alpha(HudRenderer.YELLOW, 0.1F * lit + 0.14F * glow));
 		}
-		int fill = Ui.over(Ui.over(c.card(), Ui.alpha(BananaClientScreen.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F))), Ui.alpha(c.text(), 0.04F * glow));
+		int fill = Ui.over(Ui.over(c.card(), Ui.alpha(HudRenderer.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F))), Ui.alpha(c.text(), 0.04F * glow));
 		Ui.card(x, y, w, SWITCH, 12, fill, Ui.over(Ui.over(c.window(), c.line()), Ui.alpha(c.accent(), 0.65F * lit + 0.2F * glow)));
 		drawDot(x + 18, y + SWITCH / 2 - 5, Online.connected(), c, now);
 		float textW = infoX - x - 40 - 8;
@@ -213,9 +214,9 @@ final class FriendsPage extends Page {
 		Ui.opacity(this.screen.opacity * appeared);
 		y += (1F - appeared) * 22;
 		if (online) {
-			Ui.glow(x, y + 2, w, ROW, 12, 8, Ui.alpha(BananaClientScreen.YELLOW, 0.08F));
+			Ui.glow(x, y + 2, w, ROW, 12, 8, Ui.alpha(HudRenderer.YELLOW, 0.08F));
 		}
-		int fill = online ? Ui.over(c.card(), Ui.alpha(BananaClientScreen.YELLOW, ClientSettings.light ? 0.16F : 0.06F)) : c.card();
+		int fill = online ? Ui.over(c.card(), Ui.alpha(HudRenderer.YELLOW, ClientSettings.light ? 0.16F : 0.06F)) : c.card();
 		Ui.card(x, y, w, ROW, 12, fill, Ui.over(Ui.over(c.window(), c.line()), Ui.alpha(c.accent(), online ? 0.4F : 0F)));
 
 		int[] tile = TILES[Math.floorMod(player.hashCode(), TILES.length)];

@@ -182,6 +182,11 @@ public final class ClientSettings {
 			catKey = key(json.get("catKey").getAsString(), InputConstants.KEY_U);
 		}
 		readParts(json);
+		if (light && Settings.THEME.isNormal()) {
+			// From before the themes, when there was only a switch for white.
+			Settings.THEME.set(Settings.WHITE);
+		}
+		light = Settings.THEME.chosen() == Settings.WHITE;
 		if (json.has("before")) {
 			// From before 1.5; left out the next time this is written.
 			if (OldOptions.restore(json.getAsJsonObject("before"))) {

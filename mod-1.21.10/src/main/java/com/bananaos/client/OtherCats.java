@@ -148,7 +148,7 @@ final class OtherCats {
 			PLAYERS.clear();
 			for (AbstractClientPlayer player : level.players()) {
 				UUID id = player.getUUID();
-				Looks looks = player == you || Looks.isYou(id) ? null : Looks.of(id);
+				Looks looks = player == you || Settings.OTHER_CATS.chosen() == 0 || Looks.isYou(id) ? null : Looks.of(id);
 				if (looks == null) {
 					continue;
 				}
@@ -202,6 +202,18 @@ final class OtherCats {
 			}
 		} catch (RuntimeException e) {
 			stop(e);
+		}
+	}
+
+	/** The names next to the cats of others. An invisible player would be found by it, so those have none. */
+	static void names(NameTags.Tag tag) {
+		if (PLAYERS.isEmpty() || !Settings.shownName(false) || Minecraft.getInstance().level != world) {
+			return;
+		}
+		for (Theirs theirs : PLAYERS.values()) {
+			if (theirs.coat != null && theirs.looks != null && !(theirs.owner.isInvisible() && (!theirs.inWorld() || theirs.hopping()))) {
+				Cosmetics.name(tag, theirs, theirs.owner, NameTags.cat(theirs.looks.cat(), theirs.looks.catName()));
+			}
 		}
 	}
 

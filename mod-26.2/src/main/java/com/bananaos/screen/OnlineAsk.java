@@ -1,6 +1,7 @@
 package com.bananaos.screen;
 
 import com.bananaos.Ui;
+import com.bananaos.client.HudRenderer;
 import com.bananaos.client.Online;
 import com.bananaos.client.Toasts;
 import java.util.ArrayList;
@@ -15,7 +16,7 @@ final class OnlineAsk {
 	private static final String INTRO = "Friends, giveaways and showing others your cosmetics need our own small server. Do you want to use it?";
 	private static final String[] SHARED = {
 		"Your Minecraft name and id, signed by your game so nobody can pretend to be you",
-		"What you wear: cat and where it sits, pet and effects. Players around you with Banana Client can see it",
+		"What you wear: cat and where it sits, pet, their names and effects. Players around you with Banana Client can see it",
 		"The ids of the players around you, to look up what they wear",
 		"Your friends list and the giveaways you join. Friends see when you are online",
 	};
@@ -103,9 +104,9 @@ final class OnlineAsk {
 		float pulse = 0.5F + 0.5F * (float) Math.sin(now / 1400.0);
 		Ui.opacity(screen.opacity);
 		Ui.glow(left, top + 8, panelW, panelH, 16, 28, 0x80000000);
-		Ui.glow(left, top, panelW, panelH, 16, 34, Ui.alpha(BananaClientScreen.YELLOW, 0.14F + 0.06F * pulse));
-		Ui.card(left, top, panelW, panelH, 16, 0xFF000000 | c.window(), Ui.alpha(BananaClientScreen.YELLOW, 0.45F));
-		Ui.gradient(left + 20, top + 14, 32, 32, 10, BananaClientScreen.YELLOW, BananaClientScreen.ORANGE);
+		Ui.glow(left, top, panelW, panelH, 16, 34, Ui.alpha(HudRenderer.YELLOW, 0.14F + 0.06F * pulse));
+		Ui.card(left, top, panelW, panelH, 16, 0xFF000000 | c.window(), Ui.alpha(HudRenderer.YELLOW, 0.45F));
+		Ui.gradient(left + 20, top + 14, 32, 32, 10, HudRenderer.YELLOW, HudRenderer.ORANGE);
 		Ui.symbol("people", left + 26, top + 20, 20, BananaClientScreen.DARK_TEXT);
 		Ui.text(Ui.Type.SUBTITLE, Component.literal("Go online?"), left + 64, top + 30, c.text());
 
@@ -113,7 +114,7 @@ final class OnlineAsk {
 		float textY = top + 66;
 		for (Line line : lines) {
 			if (line.look == YES || line.look == NO) {
-				Ui.round(textX + 3, textY + line.y - 2.5F, 5, 5, 2.5F, line.look == YES ? BananaClientScreen.ORANGE : c.muted());
+				Ui.round(textX + 3, textY + line.y - 2.5F, 5, 5, 2.5F, line.look == YES ? HudRenderer.ORANGE : c.muted());
 			} else {
 				Ui.text(line.type, line.text, textX + line.x, textY + line.y, line.look == TEXT ? c.text() : line.look == MUTED ? c.muted() : c.accent());
 			}

@@ -510,7 +510,7 @@ public final class Pets {
 			Vec3 you = minecraft.player.position();
 			List<Player> owners = new ArrayList<>();
 			for (Player player : level.players()) {
-				if (player.distanceToSqr(you) < (SEEN + 16) * (SEEN + 16) && kind(Looks.of(player.getUUID())) != null) {
+				if (player.distanceToSqr(you) < (SEEN + 16) * (SEEN + 16) && kind(Looks.of(player.getUUID())) != null && (Settings.OTHER_PETS.chosen() == 1 || Looks.isYou(player.getUUID()))) {
 					owners.add(player);
 				}
 			}
@@ -580,6 +580,26 @@ public final class Pets {
 		LIVES.clear();
 		HELD.clear();
 		follow();
+	}
+
+	/** The names above the pets, yours and those of others. */
+	static void names(NameTags.Tag tag) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (off || LIVES.isEmpty() || minecraft.player == null) {
+			return;
+		}
+		boolean first = minecraft.options.getCameraType().isFirstPerson();
+		for (Map.Entry<UUID, PetLife> each : LIVES.entrySet()) {
+			PetLife life = each.getValue();
+			boolean yours = Looks.isYou(each.getKey());
+			if (life.kind.broken || life.mob.level() != minecraft.level || !life.isShown() || !Settings.shownName(yours) || yours && first && life.inArms(1F) > 0F) {
+				continue;
+			}
+			Looks looks = Looks.of(each.getKey());
+			if (looks != null) {
+				tag.show(looks.petName().isEmpty() ? life.kind.name : looks.petName(), life.top(Cosmetics.partialTick()), 0F);
+			}
+		}
 	}
 
 	/** Draws every pet that isn't in somebody's arms, yours and those of others. */

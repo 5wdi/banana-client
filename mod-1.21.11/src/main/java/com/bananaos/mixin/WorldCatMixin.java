@@ -2,6 +2,8 @@ package com.bananaos.mixin;
 
 import com.bananaos.client.Cosmetics;
 import com.bananaos.client.EffectShow;
+import com.bananaos.client.LyricsSky;
+import com.bananaos.client.NameTags;
 import com.bananaos.client.Pets;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -20,5 +22,7 @@ abstract class WorldCatMixin {
 		Cosmetics.inWorld(pose, collector, state.cameraRenderState.pos);
 		Pets.inWorld(pose, collector, state.cameraRenderState.pos);
 		EffectShow.inWorld(pose, collector, state.cameraRenderState.pos);
+		LyricsSky.inWorld(pose, collector, state.cameraRenderState.pos, state.cameraRenderState.orientation);
+		NameTags.inWorld(pose, collector, state.cameraRenderState.pos, state.cameraRenderState.orientation);
 	}
 }

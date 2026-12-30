@@ -1,6 +1,7 @@
 package com.bananaos.mixin;
 
 import com.bananaos.client.Cosmetics;
+import com.bananaos.client.NameLogo;
 import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -23,5 +24,11 @@ abstract class AvatarRendererMixin<T extends Avatar & ClientAvatarEntity> extend
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void bananaos$cosmetics(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
 		this.addLayer(new Cosmetics(this));
+	}
+
+	/** The banana next to the name above their head. */
+	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
+	private void bananaos$logo(Avatar player, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+		NameLogo.tag(player, state);
 	}
 }

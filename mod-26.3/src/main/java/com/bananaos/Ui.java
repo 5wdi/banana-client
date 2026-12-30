@@ -1,5 +1,6 @@
 package com.bananaos;
 
+import com.bananaos.client.Settings;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -87,7 +88,7 @@ public final class Ui {
 		screenWidth = window.getWidth();
 		screenHeight = window.getHeight();
 		float wanted = Math.min(screenHeight / 864F, screenWidth / 1200F);
-		scale = Math.max(1F, Math.round(wanted * 8F) / 8F);
+		scale = Math.max(1F, Math.round(wanted * 8F) / 8F) * Settings.scale();
 	}
 
 	public static void begin(GuiGraphicsExtractor target) {
@@ -352,6 +353,25 @@ public final class Ui {
 			spots[i * 4 + 3] = (float) (Math.sin(climbed * Math.PI) * (0.45 + 0.55 * Math.sin(time / 600.0 + i * 2.4)));
 		}
 		new Shapes.Sparks(graphics, clipped, screenWidth, screenHeight, spots, seen(color)).draw(graphics);
+	}
+
+	/** Small round lights: x, y, size and strength of each, in the same units as everything else. */
+	public static void lights(float[] spots, int color) {
+		if (seen(color) >>> 24 == 0) {
+			return;
+		}
+		float[] own = new float[spots.length];
+		for (int i = 0; i < spots.length; i++) {
+			own[i] = i % 4 == 3 ? Math.max(0F, spots[i]) : spots[i] * scale;
+		}
+		new Shapes.Sparks(graphics, clipped, screenWidth, screenHeight, own, seen(color)).draw(graphics);
+	}
+
+	/** A whole picture with round corners. */
+	public static void photo(Identifier texture, float x, float y, float w, float h, float radius) {
+		Shapes.Cutout photo = new Shapes.Cutout(graphics, clipped, texture, px(x), px(y), px(x + w), px(y + h), px(radius), px(x), px(y), px(x + w) - px(x), px(y + h) - px(y));
+		photo.tint = seen(WHITE);
+		photo.draw(graphics);
 	}
 
 	public static void graph(float x, float y, float w, float h, float[] values, int color) {

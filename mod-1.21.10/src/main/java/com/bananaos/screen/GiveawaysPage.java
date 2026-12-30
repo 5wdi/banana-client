@@ -2,6 +2,7 @@ package com.bananaos.screen;
 
 import com.bananaos.Ui;
 import com.bananaos.client.ClientSettings;
+import com.bananaos.client.HudRenderer;
 import com.bananaos.client.Online;
 import com.bananaos.client.Toasts;
 import java.util.List;
@@ -169,13 +170,13 @@ final class GiveawaysPage extends Page {
 		Ui.opacity(this.screen.opacity * appeared);
 		y += (1F - appeared) * 22;
 		if (lit > 0F) {
-			Ui.glow(x, y + 2, w, h, 12, won ? 16 : 8, Ui.alpha(BananaClientScreen.YELLOW, won ? 0.3F : 0.1F));
+			Ui.glow(x, y + 2, w, h, 12, won ? 16 : 8, Ui.alpha(HudRenderer.YELLOW, won ? 0.3F : 0.1F));
 		}
-		int fill = Ui.over(c.card(), Ui.alpha(BananaClientScreen.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F)));
+		int fill = Ui.over(c.card(), Ui.alpha(HudRenderer.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F)));
 		Ui.card(x, y, w, h, 12, fill, Ui.over(Ui.over(c.window(), c.line()), Ui.alpha(c.accent(), 0.65F * lit)));
 		Ui.round(x + 14, y + 16, 44, 44, 12, c.tile());
 		if (running || won) {
-			Ui.gradient(x + 14, y + 16, 44, 44, 12, BananaClientScreen.YELLOW, BananaClientScreen.ORANGE);
+			Ui.gradient(x + 14, y + 16, 44, 44, 12, HudRenderer.YELLOW, HudRenderer.ORANGE);
 		}
 		Ui.symbol("gift", x + 24, y + 26, 24, running || won ? BananaClientScreen.DARK_TEXT : c.muted());
 

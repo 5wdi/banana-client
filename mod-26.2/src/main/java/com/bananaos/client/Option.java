@@ -18,6 +18,9 @@ public final class Option {
 	private final int normalKey;
 	private int key;
 	private float value;
+	/** What else has to happen when it changes. */
+	Runnable changed = () -> {
+	};
 
 	private Option(String id, String name, int key) {
 		this(id, name, true, key, 0, 0, 1, 0, "");
@@ -74,12 +77,14 @@ public final class Option {
 	public void set(float value) {
 		if (Float.isFinite(value)) {
 			this.value = Math.max(this.min, Math.min(this.max, Math.round(value / this.step) * this.step));
+			this.changed.run();
 		}
 	}
 
 	public void reset() {
 		this.value = this.normal;
 		this.key = this.normalKey;
+		this.changed.run();
 	}
 
 	boolean isNormal() {

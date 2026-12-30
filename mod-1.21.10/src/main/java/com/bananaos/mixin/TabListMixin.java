@@ -16,12 +16,22 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 abstract class TabListMixin {
 	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;getNameForDisplay(Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;"))
 	private Component bananaos$logo(PlayerTabOverlay list, PlayerInfo player, Operation<Component> original) {
-		return NameLogo.with(player.getProfile().id(), original.call(list, player));
+		return NameLogo.inTab(player.getProfile().id(), original.call(list, player));
 	}
 
 	/** Tells {@link SmoothTab} how far down the list reaches. */
 	@ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"), index = 3)
 	private int bananaos$bottom(int y) {
 		return SmoothTab.measure(y);
+	}
+
+	@ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"), index = 0)
+	private int bananaos$left(int x) {
+		return SmoothTab.measureLeft(x);
+	}
+
+	@ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"), index = 2)
+	private int bananaos$right(int x) {
+		return SmoothTab.measureRight(x);
 	}
 }

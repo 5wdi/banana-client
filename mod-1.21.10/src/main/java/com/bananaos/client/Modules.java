@@ -27,6 +27,10 @@ public final class Modules {
 		hud(new HudWidgets.Combo());
 		hud(new HudWidgets.Memory());
 		hud(new HudWidgets.PlayTime());
+		hud(Music.CARD);
+		hud(Music.BAR);
+		ALL.add(Music.LYRICS);
+		ALL.add(Settings.MODULE);
 	}
 
 	public static final Module CAT_EARS = cosmetic("cat_ears", "ears", "Cat Ears", "Fluffy ears that twitch");
@@ -40,6 +44,7 @@ public final class Modules {
 	public static final Option CAT_SIT = Option.key("sit", "Set it down, or call it back", InputConstants.KEY_J);
 	public static final Option CAT_LIGHTS = Option.choice("lights", "Christmas lights", 0, "Off", "Colorful", "Warm", "Banana");
 	public static final Option CAT_TWINKLE = Option.choice("twinkle", "Blinking", 1, "Off", "Slow", "Fast");
+	public static final Option CAT_MOVES = Option.choice("cat_moves", "How playful it is", 1, "Calm", "Normal", "Playful");
 
 	/** Holding its key zooms in, once it is on. */
 	public static final Module ZOOM = visual("zoom", "find", "Zoom", "Hold the key to look closer");
@@ -64,8 +69,11 @@ public final class Modules {
 	public static final Option CHAT_SMOOTH = Option.choice("smooth", "Smooth messages", 1, "Off", "On");
 	public static final Option CHAT_HISTORY = Option.choice("history", "Longer history", 1, "Off", "On");
 
-	public static final Module SMOOTH_TAB = visual("smooth_tab", "down", "Smooth Tab", "The player list slides down");
+	public static final Module SMOOTH_TAB = visual("smooth_tab", "down", "Smooth Tab", "The player list rolls down");
+	public static final Option TAB_MOTION = Option.choice("tab_motion", "The player list", 0, "Rolls in", "Slides in");
+	public static final Option TAB_SPEED = Option.choice("tab_speed", "How fast", 1, "Slow", "Normal", "Fast");
 	public static final Module NAME_LOGO = visual("name_logo", "access", "Banana Logo", "A banana next to players who use this");
+	public static final Option LOGO_WHERE = Option.choice("logo_where", "The banana next to names", 0, "Everywhere", "Only in Tab", "Only over heads");
 
 	public static final Module TOTEM_POPS = visual("totem_pops", "sparkle", "Totem Pops", "Your own effect when a totem pops");
 	public static final Option TOTEM_EFFECT = Option.choice("effect", "Effect", 0, "Leaves", "Explosion", "Bananas", "Hearts", "Fireworks", "Snow", "Lightning", "Black Hole");
@@ -82,13 +90,15 @@ public final class Modules {
 			module.startsOn = true;
 			module.on = true;
 		}
+		SMOOTH_TAB.options.addAll(List.of(TAB_MOTION, TAB_SPEED));
+		NAME_LOGO.options.add(LOGO_WHERE);
 		TOTEM_POPS.options.add(TOTEM_EFFECT);
 		TOTEM_POPS.options.add(TOTEM_SIZE);
 		KILL_EFFECTS.options.add(KILL_EFFECT);
 		KILL_EFFECTS.options.add(KILL_SIZE);
 		DISCORD_STATUS.options.add(DISCORD_SERVER);
 		for (Module cat : List.of(BANANAS, JAKES_CAT, FIVES_CAT)) {
-			cat.options.addAll(List.of(CAT_PET, CAT_SIT, CAT_LIGHTS, CAT_TWINKLE));
+			cat.options.addAll(List.of(CAT_PET, CAT_SIT, CAT_MOVES, CAT_LIGHTS, CAT_TWINKLE));
 		}
 		FREE_LOOK.holdsKey = true;
 		FREE_LOOK.key = InputConstants.KEY_LALT;

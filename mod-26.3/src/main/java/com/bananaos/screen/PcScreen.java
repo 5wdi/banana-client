@@ -1,6 +1,7 @@
 package com.bananaos.screen;
 
 import com.bananaos.Ui;
+import com.bananaos.client.Clicks;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -186,9 +187,13 @@ public abstract class PcScreen extends Screen {
 			}
 		} else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (area.drag != null) {
+				if (this.clicks(area.id)) {
+					Clicks.play();
+				}
 				this.dragging = area;
 				area.drag.move(this.mouseX, this.mouseY);
 			} else if (area.click != null) {
+				Clicks.play();
 				area.click.run();
 			}
 		}
@@ -215,6 +220,11 @@ public abstract class PcScreen extends Screen {
 		return false;
 	}
 
+	/** Whether something that is dragged makes a sound when it is taken hold of. */
+	protected boolean clicks(String id) {
+		return !id.endsWith(".move") && !id.endsWith(".outside");
+	}
+
 	protected void dragFinished() {
 	}
 
@@ -227,6 +237,7 @@ public abstract class PcScreen extends Screen {
 		if (!this.focused.isEmpty() && event.isConfirmation()) {
 			for (Area area : this.lastAreas) {
 				if (area.id.equals(this.focused) && area.click != null) {
+					Clicks.play();
 					area.click.run();
 					return true;
 				}

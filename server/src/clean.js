@@ -57,6 +57,8 @@ export function cleanLooks(from) {
 		emoteNumber: whole(from.emoteNumber, 2 ** 31 - 1),
 		totem: text(from.totem, 32),
 		kill: text(from.kill, 32),
+		catName: text(from.catName, 20),
+		petName: text(from.petName, 20),
 	};
 	for (const name of ["spot", "petSpot"]) {
 		const spot = from[name];

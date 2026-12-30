@@ -5,12 +5,16 @@ import com.bananaos.Ui;
 import com.bananaos.client.Anim;
 import com.bananaos.client.ClientSettings;
 import com.bananaos.client.Compat;
+import com.bananaos.client.Fireworks;
 import com.bananaos.client.HudRenderer;
 import com.bananaos.client.Module;
 import com.bananaos.client.Modules;
+import com.bananaos.client.NameTags;
 import com.bananaos.client.Online;
 import com.bananaos.client.Option;
+import com.bananaos.client.Settings;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,11 +36,11 @@ public class BananaClientScreen extends PcScreen {
 	private record Ripple(String id, float x, float y, long at) {
 	}
 
-	static final int YELLOW = HudRenderer.YELLOW;
-	static final int ORANGE = HudRenderer.ORANGE;
 	static final int DARK_TEXT = 0xFF2B2410;
-	private static final Colors DARK = new Colors(0xF5101013, 0x66060608, 0xFF1C1C20, 0xFFFFFFFF, 0xFF9A9AA0, YELLOW, 0x1EFFFFFF, 0xFF2B2B31);
-	private static final Colors LIGHT = new Colors(0xFAFFFFFF, 0x80FFF6D6, 0xFFFFFFFF, 0xFF2B2410, 0xFF85795A, 0xFFB98A00, 0x30A07800, 0xFFF4EBCB);
+	private static final Colors DARK = new Colors(0xF5101013, 0x66060608, 0xFF1C1C20, 0xFFFFFFFF, 0xFF9A9AA0, 0, 0x1EFFFFFF, 0xFF2B2B31);
+	private static final Colors LIGHT = new Colors(0xFAFFFFFF, 0x80FFF6D6, 0xFFFFFFFF, 0xFF2B2410, 0xFF85795A, 0, 0x30A07800, 0xFFF4EBCB);
+	/** A clear winter night, through which the fireworks shine a little. */
+	private static final Colors NIGHT = new Colors(0xCE0A0C20, 0x4803040E, 0xF2171A38, 0xFFFFFFFF, 0xFFA6ABCF, 0, 0x2AFFFFFF, 0xFF292E58);
 
 	private static final float SIDEBAR = 200;
 	private static final float HEADER = 78;
@@ -48,6 +52,7 @@ public class BananaClientScreen extends PcScreen {
 	static final float KEY_ROW = 52;
 	private static final long CLOSE_TIME = 150;
 	private static final int LONGEST_SEARCH = 30;
+	private static final Component OFFLINE = Component.literal("Offline, click here");
 
 	private final long openedAt = Util.getMillis();
 	private long closingAt;
@@ -80,14 +85,23 @@ public class BananaClientScreen extends PcScreen {
 
 	private final Map<Module.Tab, Page> pages;
 	private Page.@Nullable Field typing;
+	/** The name of the cat that is on, and which cat that is. */
+	private final Page.Field catName = new Page.Field("client.cat.name", NameTags.LONGEST);
+	private String catNamed = "";
+	/** How far down the settings of one module are, when there are too many for the screen. */
+	private float panelScroll;
+	private float panelMost;
 
 	public BananaClientScreen() {
 		super(BananaOs.text("client"));
-		this.pages = Map.of(Module.Tab.PETS, new PetsPage(this), Module.Tab.FRIENDS, new FriendsPage(this), Module.Tab.GIVEAWAYS, new GiveawaysPage(this));
+		this.pages = Map.of(Module.Tab.PETS, new PetsPage(this), Module.Tab.FRIENDS, new FriendsPage(this), Module.Tab.GIVEAWAYS, new GiveawaysPage(this),
+			Module.Tab.MUSIC, new MusicPage(this), Module.Tab.SETTINGS, new SettingsPage(this));
 	}
 
 	private static Colors colors() {
-		return ClientSettings.light ? LIGHT : DARK;
+		Colors base = ClientSettings.light ? LIGHT : Settings.newYear() ? NIGHT : DARK;
+		int accent = ClientSettings.light ? Ui.mix(Ui.mix(HudRenderer.YELLOW, HudRenderer.ORANGE, 0.35F), 0xFF000000, 0.28F) : HudRenderer.YELLOW;
+		return new Colors(base.window, base.inner, base.card, base.text, base.muted, accent, base.line, base.tile);
 	}
 
 	float spring(String id, float target) {
@@ -145,16 +159,31 @@ public class BananaClientScreen extends PcScreen {
 		float y = (Ui.height() - h) / 2 + ClientSettings.windowY;
 		Colors c = colors();
 
-		Ui.blurBehind();
+		if (Settings.BLUR.chosen() == 1) {
+			Ui.blurBehind();
+		}
 		Ui.opacity(this.opacity);
 		Ui.rect(0, 0, Ui.width() + 1, Ui.height() + 1, 0x5A000000);
-		Ui.sparks(now, 46, 0x90FFD23F);
+		if (Settings.newYear()) {
+			Ui.rect(0, 0, Ui.width() + 1, Ui.height() + 1, 0x66050818);
+			Fireworks.draw(now, Ui.width(), Ui.height(), this.opacity);
+			if (y > 44) {
+				Component greeting = Fireworks.greeting(LocalDateTime.now());
+				float half = Ui.textWidth(Ui.Type.SUBTITLE, greeting) / 2;
+				Ui.glow(x + w / 2 - half, y - 26, half * 2, 4, 2, 26, 0xA0050818);
+				Ui.centered(Ui.Type.SUBTITLE, greeting, x + w / 2, y - 24, HudRenderer.YELLOW);
+			}
+		} else if (Settings.LIGHTS.chosen() == 1) {
+			Ui.sparks(now, 46, Ui.alpha(HudRenderer.YELLOW, 0.56F));
+		}
 		Ui.pushScale(x + w / 2, y + h / 2, size);
 		float pulse = 0.5F + 0.5F * (float) Math.sin(now / 1400.0);
 		Ui.glow(x, y + 10, w, h, RADIUS, 34, 0x70000000);
-		Ui.glow(x, y, w, h, RADIUS, 60, Ui.alpha(YELLOW, 0.13F + 0.08F * pulse));
-		Ui.card(x, y, w, h, RADIUS, c.window, Ui.alpha(YELLOW, 0.3F + 0.15F * pulse));
-		this.drawLights(x, y, w, h, now);
+		Ui.glow(x, y, w, h, RADIUS, 60, Ui.alpha(HudRenderer.YELLOW, 0.13F + 0.08F * pulse));
+		Ui.card(x, y, w, h, RADIUS, c.window, Ui.alpha(HudRenderer.YELLOW, 0.3F + 0.15F * pulse));
+		if (Settings.LIGHTS.chosen() == 1) {
+			this.drawLights(x, y, w, h, now);
+		}
 
 		this.draggable("client.move", x, y, w, h, this::move);
 		float innerX = x + SIDEBAR;
@@ -178,8 +207,8 @@ public class BananaClientScreen extends PcScreen {
 		double t = now / 5200.0;
 		float strength = ClientSettings.light ? 0.16F : 0.085F;
 		Ui.clip(x + 1, y + 1, w - 2, h - 2);
-		Ui.glow(x + w * 0.38F + (float) Math.sin(t) * w * 0.08F, y + h * 0.45F + (float) Math.cos(t * 1.3) * h * 0.06F, 2, 2, 1, h * 0.42F, Ui.alpha(YELLOW, strength));
-		Ui.glow(x + w * 0.7F + (float) Math.cos(t * 0.8) * w * 0.07F, y + h * 0.52F + (float) Math.sin(t * 1.1) * h * 0.06F, 2, 2, 1, h * 0.42F, Ui.alpha(ORANGE, strength));
+		Ui.glow(x + w * 0.38F + (float) Math.sin(t) * w * 0.08F, y + h * 0.45F + (float) Math.cos(t * 1.3) * h * 0.06F, 2, 2, 1, h * 0.42F, Ui.alpha(HudRenderer.YELLOW, strength));
+		Ui.glow(x + w * 0.7F + (float) Math.cos(t * 0.8) * w * 0.07F, y + h * 0.52F + (float) Math.sin(t * 1.1) * h * 0.06F, 2, 2, 1, h * 0.42F, Ui.alpha(HudRenderer.ORANGE, strength));
 		Ui.unclip();
 	}
 
@@ -187,7 +216,7 @@ public class BananaClientScreen extends PcScreen {
 
 	private void drawSidebar(float x, float y, float h, Colors c, long now) {
 		float bob = (float) Math.sin(now / 700.0) * 1.6F;
-		Ui.glow(x + 24, y + 24 + bob, 22, 22, 11, 20, Ui.alpha(YELLOW, 0.3F));
+		Ui.glow(x + 24, y + 24 + bob, 22, 22, 11, 20, Ui.alpha(HudRenderer.YELLOW, 0.3F));
 		Ui.logo(x + 14, y + 14 + bob, 42, 1F);
 		Ui.text(Ui.Type.STRONG, this.title, x + 64, y + 28, c.text);
 		Component version = BananaOs.text("client.version", BananaOs.version());
@@ -198,8 +227,8 @@ public class BananaClientScreen extends PcScreen {
 		float row = Math.max(28, Math.min(48, (h - HEADER - 6 - FOOTER - 60) / Module.Tab.values().length));
 		float high = row - 6;
 		float pillY = first + this.spring("tab", ClientSettings.tab.ordinal()) * row;
-		Ui.glow(x + 12, pillY, SIDEBAR - 26, high, 12, 14, Ui.alpha(YELLOW, 0.22F));
-		Ui.gradient(x + 12, pillY, SIDEBAR - 26, high, Math.min(12, high / 2), YELLOW, ORANGE);
+		Ui.glow(x + 12, pillY, SIDEBAR - 26, high, 12, 14, Ui.alpha(HudRenderer.YELLOW, 0.22F));
+		Ui.gradient(x + 12, pillY, SIDEBAR - 26, high, Math.min(12, high / 2), HudRenderer.YELLOW, HudRenderer.ORANGE);
 		for (Module.Tab tab : Module.Tab.values()) {
 			float rowY = first + tab.ordinal() * row;
 			float glow = this.button("client.tab." + tab.name(), tab.title, x + 12, rowY, SIDEBAR - 26, high, () -> this.open(tab));
@@ -219,7 +248,7 @@ public class BananaClientScreen extends PcScreen {
 				Component count = Component.literal("" + on);
 				float countW = Ui.textWidth(Ui.Type.CAPTION, count) + 12;
 				Ui.round(x + SIDEBAR - 24 - countW, rowY + high / 2 - 9, countW, 18, 9, Ui.over(c.tile, Ui.alpha(DARK_TEXT, under)));
-				Ui.centered(Ui.Type.CAPTION, count, x + SIDEBAR - 24 - countW / 2, rowY + high / 2, Ui.over(c.accent, Ui.alpha(YELLOW, under)));
+				Ui.centered(Ui.Type.CAPTION, count, x + SIDEBAR - 24 - countW / 2, rowY + high / 2, Ui.over(c.accent, Ui.alpha(HudRenderer.YELLOW, under)));
 			}
 		}
 
@@ -227,10 +256,19 @@ public class BananaClientScreen extends PcScreen {
 		if (bottom < first + Module.Tab.values().length * row) {
 			return;
 		}
+		// The way to the friends server, as nobody sees anybody without it.
+		float me = this.button("client.me", Component.literal("Friends server"), x + 12, bottom, SIDEBAR - 26, 46, () -> {
+			if (Online.connected()) {
+				this.open(Module.Tab.FRIENDS);
+			} else {
+				OnlineAsk.open();
+			}
+		});
+		Ui.round(x + 12, bottom, SIDEBAR - 26, 46, 12, Ui.alpha(c.text, 0.08F * me));
 		Ui.avatar(x + 18, bottom + 6, 34);
 		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, Ui.username(), SIDEBAR - 82), x + 64, bottom + 15, c.text);
 		boolean online = Online.connected();
-		Ui.text(Ui.Type.CAPTION, BananaOs.text(online ? "client.online" : "client.offline"), x + 64, bottom + 32, c.muted);
+		Ui.text(Ui.Type.CAPTION, online ? BananaOs.text("client.online") : OFFLINE, x + 64, bottom + 32, c.muted);
 		if (!online) {
 			Ui.round(x + 41, bottom + 31, 9, 9, 4.5F, 0xFF8A8A90);
 			return;
@@ -293,6 +331,9 @@ public class BananaClientScreen extends PcScreen {
 		List<Module> found = new ArrayList<>();
 		List<Module> described = new ArrayList<>();
 		for (Module module : Modules.ALL) {
+			if (module == Settings.MODULE) {
+				continue;
+			}
 			if (module.name.getString().toLowerCase(Locale.ROOT).contains(wanted)) {
 				found.add(module);
 			} else if (module.description.getString().toLowerCase(Locale.ROOT).contains(wanted)) {
@@ -308,7 +349,7 @@ public class BananaClientScreen extends PcScreen {
 		float glow = this.button("client.search", name, x, y, w, 36, () -> this.search(true));
 		float lit = Math.max(0F, Math.min(1F, this.spring("search", this.searching ? 1F : 0F)));
 		if (glow > 0.02F || lit > 0.02F) {
-			Ui.glow(x, y, w, 36, 11, 10, Ui.alpha(YELLOW, 0.1F * glow + 0.2F * lit));
+			Ui.glow(x, y, w, 36, 11, 10, Ui.alpha(HudRenderer.YELLOW, 0.1F * glow + 0.2F * lit));
 		}
 		Ui.card(x, y, w, 36, 11, Ui.over(c.card, Ui.alpha(c.text, 0.04F * glow)), Ui.over(Ui.over(c.window, c.line), Ui.alpha(c.accent, 0.3F * glow + 0.7F * lit)));
 		Ui.symbol("find", x + 11, y + 10, 16, Ui.over(c.muted, Ui.alpha(c.accent, lit)));
@@ -442,7 +483,7 @@ public class BananaClientScreen extends PcScreen {
 	/** A light under the mouse. */
 	void spotlight(float x, float y, float w, float h) {
 		if (this.mouseX >= x && this.mouseX < x + w && this.mouseY >= y && this.mouseY < y + h) {
-			Ui.glow(this.mouseX - 1, this.mouseY - 1, 2, 2, 1, 120, Ui.alpha(YELLOW, ClientSettings.light ? 0.2F : 0.1F));
+			Ui.glow(this.mouseX - 1, this.mouseY - 1, 2, 2, 1, 120, Ui.alpha(HudRenderer.YELLOW, ClientSettings.light ? 0.2F : 0.1F));
 		}
 	}
 
@@ -488,7 +529,7 @@ public class BananaClientScreen extends PcScreen {
 		}
 	}
 
-	private void drawCard(Module module, float x, float y, float w, float h, float appeared, Colors c, long now) {
+	void drawCard(Module module, float x, float y, float w, float h, float appeared, Colors c, long now) {
 		boolean on = module.isOn();
 		float cardX = x;
 		float cardY = y;
@@ -503,9 +544,9 @@ public class BananaClientScreen extends PcScreen {
 		y += (1F - appeared) * 22 - 2 * glow;
 
 		if (glow > 0.02F || lit > 0.02F) {
-			Ui.glow(x, y + 2, w, h, 12, 8 + 6 * glow, Ui.alpha(YELLOW, 0.1F * lit + 0.14F * glow));
+			Ui.glow(x, y + 2, w, h, 12, 8 + 6 * glow, Ui.alpha(HudRenderer.YELLOW, 0.1F * lit + 0.14F * glow));
 		}
-		int fill = Ui.over(Ui.over(c.card, Ui.alpha(YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F))), Ui.alpha(c.text, 0.04F * glow));
+		int fill = Ui.over(Ui.over(c.card, Ui.alpha(HudRenderer.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F))), Ui.alpha(c.text, 0.04F * glow));
 		Ui.card(x, y, w, h, 12, fill, Ui.over(Ui.over(c.window, c.line), Ui.alpha(c.accent, 0.65F * lit + 0.2F * glow)));
 
 		if (this.ripple != null && this.ripple.id.equals(module.id)) {
@@ -513,7 +554,7 @@ public class BananaClientScreen extends PcScreen {
 			if (age < 1F) {
 				float reach = Ui.easeOut(age) * w;
 				Ui.clip(x + 3, y + 3, w - 6, h - 6);
-				Ui.round(x + this.ripple.x - reach, y + this.ripple.y - reach, reach * 2, reach * 2, reach, Ui.alpha(YELLOW, 0.2F * (1F - age)));
+				Ui.round(x + this.ripple.x - reach, y + this.ripple.y - reach, reach * 2, reach * 2, reach, Ui.alpha(HudRenderer.YELLOW, 0.2F * (1F - age)));
 				Ui.unclip();
 			}
 		}
@@ -524,7 +565,7 @@ public class BananaClientScreen extends PcScreen {
 		Ui.pushScale(x + 14 + tile / 2, tileY + tile / 2, pop + 0.05F * glow);
 		Ui.round(x + 14, tileY, tile, tile, 11, c.tile);
 		if (lit > 0.01F) {
-			Ui.gradient(x + 14, tileY, tile, tile, 11, Ui.alpha(YELLOW, lit), Ui.alpha(ORANGE, lit));
+			Ui.gradient(x + 14, tileY, tile, tile, 11, Ui.alpha(HudRenderer.YELLOW, lit), Ui.alpha(HudRenderer.ORANGE, lit));
 		}
 		Ui.symbol(module.symbol, x + 14 + (tile - 22) / 2, tileY + (tile - 22) / 2, 22, Ui.over(c.accent, Ui.alpha(DARK_TEXT, lit)));
 		Ui.pop();
@@ -547,11 +588,11 @@ public class BananaClientScreen extends PcScreen {
 	static void drawToggle(float x, float y, float on, float glow) {
 		float lit = Math.max(0F, Math.min(1F, on));
 		if (lit > 0.02F) {
-			Ui.glow(x, y, 42, 22, 11, 9, Ui.alpha(YELLOW, 0.3F * lit));
+			Ui.glow(x, y, 42, 22, 11, 9, Ui.alpha(HudRenderer.YELLOW, 0.3F * lit));
 		}
 		Ui.round(x, y, 42, 22, 11, ClientSettings.light ? 0xFFCFC7AE : 0xFF3A3A40);
 		if (lit > 0.01F) {
-			Ui.gradient(x, y, 42, 22, 11, Ui.alpha(YELLOW, lit), Ui.alpha(ORANGE, lit));
+			Ui.gradient(x, y, 42, 22, 11, Ui.alpha(HudRenderer.YELLOW, lit), Ui.alpha(HudRenderer.ORANGE, lit));
 		}
 		float dot = 7.5F + 0.8F * glow;
 		// Stretches while it moves.
@@ -566,7 +607,9 @@ public class BananaClientScreen extends PcScreen {
 		float previewW = wide ? Math.min(250, w * 0.4F) : 0;
 		float cardW = w - 24 - (wide ? previewW + GAP : 0);
 		// A bit lower in a small window, so all of them and the notes fit.
-		float cardH = Math.max(46, Math.min(84, (h - 64 - KEY_ROW - GAP) / modules.size() - GAP));
+		String cat = NameTags.yourCat();
+		float nameH = cat.isEmpty() ? 0 : 36 + GAP;
+		float cardH = Math.max(46, Math.min(84, (h - 64 - KEY_ROW - GAP - nameH) / modules.size() - GAP));
 		Ui.clip(x + 1, y + 1, w - 2, h - 2);
 		this.spotlight(x, y, w, h);
 		for (int i = 0; i < modules.size(); i++) {
@@ -574,6 +617,11 @@ public class BananaClientScreen extends PcScreen {
 		}
 		float keyY = y + 12 + modules.size() * (cardH + GAP);
 		this.drawCatKey(x + 12, keyY, cardW, this.appeared(now, modules.size() + 1), c);
+		if (!cat.isEmpty()) {
+			Ui.opacity(this.opacity * this.appeared(now, modules.size() + 2));
+			this.catNamed = this.nameField(this.catName, "cat", cat, this.catNamed, "Give your cat a name", x + 12, keyY + KEY_ROW + GAP, cardW, c, now);
+			keyY += nameH;
+		}
 		Ui.unclip();
 		float appeared = this.appeared(now, 3);
 		Ui.opacity(this.opacity * appeared);
@@ -590,11 +638,22 @@ public class BananaClientScreen extends PcScreen {
 		float high = h - 24;
 		Ui.card(left, top, previewW, high, 12, c.card, c.line);
 		float pulse = 0.5F + 0.5F * (float) Math.sin(now / 900.0);
-		Ui.glow(left + previewW / 2 - 1, top + high * 0.55F, 2, 2, 1, Math.min(previewW, high) * 0.45F, Ui.alpha(YELLOW, 0.2F + 0.1F * pulse));
+		Ui.glow(left + previewW / 2 - 1, top + high * 0.55F, 2, 2, 1, Math.min(previewW, high) * 0.45F, Ui.alpha(HudRenderer.YELLOW, 0.2F + 0.1F * pulse));
 		// The game draws the player by itself, so it can't fade or grow along with the window.
 		if (this.minecraft.player != null && this.opacity > 0.98F && now - this.openedAt > 260 && appeared > 0.6F) {
 			Ui.player(left + 2, top + 2, previewW - 4, high - 4, this.mouseX, this.mouseY, this.minecraft.player);
 		}
+	}
+
+	/** A line for the name of a cat or a pet. What is typed is its name right away. Returns which one it was about. */
+	String nameField(Page.Field field, String what, String id, String before, String hint, float x, float y, float w, Colors c, long now) {
+		if (!id.equals(before)) {
+			field.text = NameTags.given(what, id);
+		} else if (!field.text.strip().equals(NameTags.given(what, id))) {
+			NameTags.give(what, id, field.text);
+		}
+		this.drawField(field, hint, x, y, w, c, now);
+		return id;
 	}
 
 	/** Shows the key that picks up the cat, and asks for another one when it is clicked. */
@@ -610,7 +669,7 @@ public class BananaClientScreen extends PcScreen {
 		float rowY = y;
 		y += (1F - appeared) * 22 - 2 * glow;
 		if (glow > 0.02F || lit > 0.02F) {
-			Ui.glow(x, y + 2, w, KEY_ROW, 12, 8 + 6 * glow, Ui.alpha(YELLOW, 0.1F * lit + 0.14F * glow));
+			Ui.glow(x, y + 2, w, KEY_ROW, 12, 8 + 6 * glow, Ui.alpha(HudRenderer.YELLOW, 0.1F * lit + 0.14F * glow));
 		}
 		Ui.card(x, y, w, KEY_ROW, 12, Ui.over(c.card, Ui.alpha(c.text, 0.04F * glow)), Ui.over(Ui.over(c.window, c.line), Ui.alpha(c.accent, 0.65F * lit + 0.2F * glow)));
 
@@ -636,7 +695,7 @@ public class BananaClientScreen extends PcScreen {
 			Ui.centered(Ui.Type.STRONG, key, keyX + keyW / 2, keyY + 14.5F, c.muted);
 		} else {
 			Ui.gradient(keyX, keyY + 2, keyW, 28, 8, 0xFFB98A00, 0xFFB96A00);
-			Ui.gradient(keyX, keyY, keyW, 27, 8, YELLOW, ORANGE);
+			Ui.gradient(keyX, keyY, keyW, 27, 8, HudRenderer.YELLOW, HudRenderer.ORANGE);
 			Ui.centered(Ui.Type.STRONG, key, keyX + keyW / 2, keyY + 13.5F, DARK_TEXT);
 		}
 		Ui.pop();
@@ -661,6 +720,7 @@ public class BananaClientScreen extends PcScreen {
 				this.askingOption = null;
 				this.settings = module;
 				this.settingsAt = Util.getMillis();
+				this.panelScroll = 0;
 			}
 		}
 	}
@@ -693,11 +753,18 @@ public class BananaClientScreen extends PcScreen {
 		float panelW = Math.min(390, w - 24);
 		float innerW = panelW - 32;
 		float panelH = 70 + KEY_ROW + 14 + 12;
+		float all = 0;
 		for (Option option : module.options) {
-			panelH += optionHeight(option, innerW);
+			all += optionHeight(option, innerW);
 		}
 		boolean resets = !module.options.isEmpty();
 		panelH += resets ? 44 : 0;
+		// Too many for the screen scroll.
+		float room = Math.min(all, Math.max(100, Ui.height() - 24 - panelH));
+		panelH += room;
+		this.panelMost = Math.max(0, all - room);
+		this.panelScroll = Math.max(0, Math.min(this.panelMost, this.panelScroll));
+		float scrolled = this.slide("client.settings.scroll", this.panelScroll);
 		// The window may be partly off the screen, but this never is.
 		float left = Math.max(8, Math.min(Ui.width() - panelW - 8, x + (w - panelW) / 2));
 		float top = Math.max(8, Math.min(Ui.height() - panelH - 8, y + (h - panelH) / 2));
@@ -709,15 +776,15 @@ public class BananaClientScreen extends PcScreen {
 		Ui.round(x, y, w, h, RADIUS, 0x90000000);
 		top += (1F - opened) * 18;
 		Ui.glow(left, top + 8, panelW, panelH, 16, 28, 0x80000000);
-		Ui.glow(left, top, panelW, panelH, 16, 34, Ui.alpha(YELLOW, 0.16F));
-		Ui.card(left, top, panelW, panelH, 16, 0xFF000000 | c.window, Ui.alpha(YELLOW, 0.45F));
+		Ui.glow(left, top, panelW, panelH, 16, 34, Ui.alpha(HudRenderer.YELLOW, 0.16F));
+		Ui.card(left, top, panelW, panelH, 16, 0xFF000000 | c.window, Ui.alpha(HudRenderer.YELLOW, 0.45F));
 
 		float inner = left + 16;
 		float on = this.spring("on." + module.id, module.isOn() ? 1F : 0F);
 		float lit = Math.max(0F, Math.min(1F, on));
 		Ui.round(inner, top + 16, 40, 40, 11, c.tile);
 		if (lit > 0.01F) {
-			Ui.gradient(inner, top + 16, 40, 40, 11, Ui.alpha(YELLOW, lit), Ui.alpha(ORANGE, lit));
+			Ui.gradient(inner, top + 16, 40, 40, 11, Ui.alpha(HudRenderer.YELLOW, lit), Ui.alpha(HudRenderer.ORANGE, lit));
 		}
 		Ui.symbol(module.symbol, inner + 9, top + 25, 22, Ui.over(c.accent, Ui.alpha(DARK_TEXT, lit)));
 		float closeX = left + panelW - 14 - 28;
@@ -742,6 +809,12 @@ public class BananaClientScreen extends PcScreen {
 			this.askingModuleKey = !this.askingModuleKey;
 		}, () -> this.setKey(module, 0));
 		rowY += KEY_ROW + 14;
+		float optionsY = rowY;
+		if (this.panelMost > 0) {
+			Ui.clip(left + 1, optionsY, panelW - 2, room);
+			this.clipAreas(left, optionsY, panelW, room);
+			rowY -= scrolled;
+		}
 		for (Option option : module.options) {
 			if (option.isKey) {
 				this.drawKey("client.option." + option.id, option.name, option.key(), this.askingOption == option, inner, rowY, innerW, opened, c, () -> {
@@ -759,6 +832,13 @@ public class BananaClientScreen extends PcScreen {
 			}
 			rowY += optionHeight(option, innerW);
 		}
+		if (this.panelMost > 0) {
+			this.unclipAreas();
+			Ui.unclip();
+			float thumb = Math.max(24, room * room / all);
+			Ui.round(left + panelW - 8, optionsY + (room - thumb) * scrolled / this.panelMost, 4, thumb, 2, Ui.fade(c.muted, 0.6F));
+		}
+		rowY = optionsY + room;
 		if (resets) {
 			this.pill("client.settings.reset", BananaOs.text("client.edit.reset"), left + panelW - 16, rowY + 2, false, c, () -> {
 				module.options.forEach(Option::reset);
@@ -790,12 +870,12 @@ public class BananaClientScreen extends PcScreen {
 		float share = this.slide("share." + id, (option.get() - option.min) / (option.max - option.min));
 		Ui.round(from, middle - 2.5F, wide, 5, 2.5F, ClientSettings.light ? 0xFFDDD3B4 : 0xFF3A3A40);
 		if (wide * share >= 5) {
-			Ui.gradient(from, middle - 2.5F, wide * share, 5, 2.5F, YELLOW, ORANGE);
+			Ui.gradient(from, middle - 2.5F, wide * share, 5, 2.5F, HudRenderer.YELLOW, HudRenderer.ORANGE);
 		}
 		float knob = from + wide * share;
 		float dot = 7.5F + 1.5F * glow;
-		Ui.glow(knob - dot, middle - dot, dot * 2, dot * 2, dot, 8, Ui.alpha(YELLOW, 0.25F + 0.3F * glow));
-		Ui.round(knob - dot, middle - dot, dot * 2, dot * 2, dot, ORANGE);
+		Ui.glow(knob - dot, middle - dot, dot * 2, dot * 2, dot, 8, Ui.alpha(HudRenderer.YELLOW, 0.25F + 0.3F * glow));
+		Ui.round(knob - dot, middle - dot, dot * 2, dot * 2, dot, HudRenderer.ORANGE);
 		Ui.round(knob - dot + 2.5F, middle - dot + 2.5F, dot * 2 - 5, dot * 2 - 5, dot - 2.5F, Ui.WHITE);
 	}
 
@@ -809,7 +889,7 @@ public class BananaClientScreen extends PcScreen {
 		Ui.round(left, top, each * count, 28, 9, ClientSettings.light ? c.tile : 0xFF26262B);
 		float at = this.spring("choice." + option.id, option.chosen());
 		float side = Math.max(0F, Math.min(count - 1F, at));
-		Ui.gradient(left + 2 + each * side, top + 2, each - 4, 24, 7, YELLOW, ORANGE);
+		Ui.gradient(left + 2 + each * side, top + 2, each - 4, 24, 7, HudRenderer.YELLOW, HudRenderer.ORANGE);
 		for (int i = 0; i < count; i++) {
 			int choice = i;
 			float glow = this.button("client.option." + option.id + "." + i, option.choices[i], left + each * i, top, each, 28, () -> {
@@ -827,7 +907,7 @@ public class BananaClientScreen extends PcScreen {
 		Component mode = BananaOs.text("client.light");
 		float textWidth = Ui.textWidth(Ui.Type.STRONG, mode);
 		float glow = this.button("client.light", mode, x + 12, y + 15, textWidth + 68, 32, () -> {
-			ClientSettings.light = !ClientSettings.light;
+			Settings.THEME.set(ClientSettings.light ? Settings.DARK : Settings.WHITE);
 			ClientSettings.save();
 		});
 		Ui.text(Ui.Type.STRONG, mode, x + 20, y + 31, c.text);
@@ -857,8 +937,8 @@ public class BananaClientScreen extends PcScreen {
 		float glow = this.button(id, name, x, y, w, 36, click);
 		Ui.pushScale(x + w / 2, y + 18, 1F + 0.035F * glow);
 		if (filled) {
-			Ui.glow(x, y, w, 36, 11, 12, Ui.alpha(YELLOW, 0.16F + 0.24F * glow));
-			Ui.gradient(x, y, w, 36, 11, Ui.over(YELLOW, Ui.alpha(0xFFFFFF, 0.2F * glow)), Ui.over(ORANGE, Ui.alpha(0xFFFFFF, 0.2F * glow)));
+			Ui.glow(x, y, w, 36, 11, 12, Ui.alpha(HudRenderer.YELLOW, 0.16F + 0.24F * glow));
+			Ui.gradient(x, y, w, 36, 11, Ui.over(HudRenderer.YELLOW, Ui.alpha(0xFFFFFF, 0.2F * glow)), Ui.over(HudRenderer.ORANGE, Ui.alpha(0xFFFFFF, 0.2F * glow)));
 		} else {
 			Ui.card(x, y, w, 36, 11, Ui.over(c.card, Ui.alpha(c.text, 0.12F * glow)), c.line);
 		}
@@ -926,6 +1006,7 @@ public class BananaClientScreen extends PcScreen {
 	@Override
 	public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
 		if (this.settings != null) {
+			this.panelScroll = Math.max(0, Math.min(this.panelMost, this.panelScroll - (float) vertical * 50));
 			return true;
 		}
 		this.scrollTarget = Math.max(0, Math.min(this.maxScroll, this.scrollTarget - (float) vertical * (CARD + GAP)));

@@ -4,7 +4,9 @@ import com.bananaos.Ui;
 import com.bananaos.client.Anim;
 import com.bananaos.client.ClientSettings;
 import com.bananaos.client.Compat;
+import com.bananaos.client.HudRenderer;
 import com.bananaos.client.Modules;
+import com.bananaos.client.NameTags;
 import com.bananaos.client.Online;
 import com.bananaos.client.PetLife;
 import com.bananaos.client.Pets;
@@ -67,6 +69,8 @@ final class PetsPage extends Page {
 	private Component helpPet = Component.empty();
 	private Component help = Component.empty();
 	private int helpFor = -1;
+	private final Field petName = new Field("client.pets.name", NameTags.LONGEST);
+	private String named = "";
 
 	PetsPage(BananaClientScreen screen) {
 		super(screen);
@@ -129,6 +133,12 @@ final class PetsPage extends Page {
 		return this.names.computeIfAbsent(kind, each -> Component.literal(each.name));
 	}
 
+	/** The name it was given, or what it is. */
+	private static Component named(Pets.Kind kind, Component otherwise) {
+		String given = NameTags.given("pet", kind.id);
+		return given.isEmpty() ? otherwise : Component.literal(given);
+	}
+
 	@Nullable
 	private Shown shown(Pets.Kind kind) {
 		Shown shown = this.shown.get(kind);
@@ -168,12 +178,12 @@ final class PetsPage extends Page {
 		Ui.opacity(this.screen.opacity * appeared);
 		y += (1F - appeared) * 22 - 2 * glow;
 		if (glow > 0.02F || lit > 0.02F) {
-			Ui.glow(x, y + 2, w, CARD_H, 12, 8 + 6 * glow, Ui.alpha(BananaClientScreen.YELLOW, 0.14F * lit + 0.14F * glow));
+			Ui.glow(x, y + 2, w, CARD_H, 12, 8 + 6 * glow, Ui.alpha(HudRenderer.YELLOW, 0.14F * lit + 0.14F * glow));
 		}
-		int fill = Ui.over(Ui.over(c.card(), Ui.alpha(BananaClientScreen.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F))), Ui.alpha(c.text(), 0.04F * glow));
+		int fill = Ui.over(Ui.over(c.card(), Ui.alpha(HudRenderer.YELLOW, lit * (ClientSettings.light ? 0.22F : 0.09F))), Ui.alpha(c.text(), 0.04F * glow));
 		Ui.card(x, y, w, CARD_H, 12, fill, Ui.over(Ui.over(c.window(), c.line()), Ui.alpha(c.accent(), 0.65F * lit + 0.2F * glow)));
 		float pictureH = CARD_H - NAME_H;
-		Ui.glow(x + w / 2 - 1, y + pictureH * 0.6F, 2, 2, 1, pictureH * 0.42F, Ui.alpha(BananaClientScreen.YELLOW, 0.08F + 0.16F * lit + 0.08F * glow));
+		Ui.glow(x + w / 2 - 1, y + pictureH * 0.6F, 2, 2, 1, pictureH * 0.42F, Ui.alpha(HudRenderer.YELLOW, 0.08F + 0.16F * lit + 0.08F * glow));
 		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, name, w - 16), x + w / 2, y + CARD_H - NAME_H / 2 - 2, Ui.over(c.text(), Ui.alpha(c.accent(), ClientSettings.light ? lit : 0F)));
 
 		Shown shown = sheet == null || kind.isBroken() ? null : this.shown(kind);
@@ -194,12 +204,13 @@ final class PetsPage extends Page {
 	private void drawSide(float x, float y, float w, float h, BananaClientScreen.Colors c, long now, float appeared, PetPictures.@Nullable Sheet sheet) {
 		Ui.card(x, y, w, h, 12, c.card(), c.line());
 		Pets.Kind picked = Pets.picked();
-		float controls = 50 + 36 + 16;
+		boolean names = picked != null && h > 330;
+		float controls = 50 + 36 + 16 + (names ? 54 : 0);
 		// Without room for two more lines they take the place of the one about others.
 		float lines = h > 270 ? 32 : 0;
 		float pictureH = h - controls - 48 - lines;
 		float pulse = 0.5F + 0.5F * (float) Math.sin(now / 900.0);
-		Ui.glow(x + w / 2 - 1, y + pictureH * 0.6F, 2, 2, 1, Math.min(w, pictureH) * 0.45F, Ui.alpha(BananaClientScreen.YELLOW, 0.2F + 0.1F * pulse));
+		Ui.glow(x + w / 2 - 1, y + pictureH * 0.6F, 2, 2, 1, Math.min(w, pictureH) * 0.45F, Ui.alpha(HudRenderer.YELLOW, 0.2F + 0.1F * pulse));
 		Shown shown = picked == null || sheet == null || picked.isBroken() ? null : this.shown(picked);
 		if (shown != null && shown.mob != null && appeared > 0.6F) {
 			float partial = shown.move(now);
@@ -211,13 +222,16 @@ final class PetsPage extends Page {
 			Ui.symbol("paw", x + w / 2 - 20, y + pictureH / 2 - 12, 40, Ui.fade(c.muted(), 0.5F));
 		}
 		float textY = y + pictureH + 24;
-		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, picked == null ? NONE : this.name(picked), w - 20), x + w / 2, textY, c.text());
+		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, picked == null ? NONE : named(picked, this.name(picked)), w - 20), x + w / 2, textY, c.text());
 		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, lines == 0 && picked != null ? this.helpKeys : Online.connected() ? ALL : YOU, w - 16), x + w / 2, textY + 17, c.muted());
 		if (lines > 0) {
 			Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, this.helpKeys, w - 16), x + w / 2, textY + 34, c.muted());
 			Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, this.helpPet, w - 16), x + w / 2, textY + 49, c.muted());
 		}
-		this.drawSize(x + 14, y + h - controls, w - 28, c);
+		if (names) {
+			this.named = this.screen.nameField(this.petName, "pet", picked.id, this.named, "Give it a name", x + 14, y + h - controls + 8, w - 28, c, now);
+		}
+		this.drawSize(x + 14, y + h - controls + (names ? 54 : 0), w - 28, c);
 		this.drawOff(x + 14, y + h - 14 - 34, w - 28, 34, picked == null, c);
 	}
 
@@ -250,12 +264,12 @@ final class PetsPage extends Page {
 		float share = this.screen.slide("share." + id, (Pets.size() - smallest) / (1F - smallest));
 		Ui.round(from, middle - 2.5F, wide, 5, 2.5F, ClientSettings.light ? 0xFFDDD3B4 : 0xFF3A3A40);
 		if (wide * share >= 5) {
-			Ui.gradient(from, middle - 2.5F, wide * share, 5, 2.5F, BananaClientScreen.YELLOW, BananaClientScreen.ORANGE);
+			Ui.gradient(from, middle - 2.5F, wide * share, 5, 2.5F, HudRenderer.YELLOW, HudRenderer.ORANGE);
 		}
 		float knob = from + wide * share;
 		float dot = 7.5F + 1.5F * glow;
-		Ui.glow(knob - dot, middle - dot, dot * 2, dot * 2, dot, 8, Ui.alpha(BananaClientScreen.YELLOW, 0.25F + 0.3F * glow));
-		Ui.round(knob - dot, middle - dot, dot * 2, dot * 2, dot, BananaClientScreen.ORANGE);
+		Ui.glow(knob - dot, middle - dot, dot * 2, dot * 2, dot, 8, Ui.alpha(HudRenderer.YELLOW, 0.25F + 0.3F * glow));
+		Ui.round(knob - dot, middle - dot, dot * 2, dot * 2, dot, HudRenderer.ORANGE);
 		Ui.round(knob - dot + 2.5F, middle - dot + 2.5F, dot * 2 - 5, dot * 2 - 5, dot - 2.5F, Ui.WHITE);
 	}
 }

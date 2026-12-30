@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
 public class Module {
 	public enum Tab {
 		UI("UI", "layout", "Things you see while you play"), VISUALS("Visuals", "sparkle", "New looks for your game"), COSMETICS("Cosmetics", "cat", "Dress up your player"),
-		PETS("Pets", "paw", "A small friend that follows you"), FRIENDS("Friends", "people", "See who is online"), GIVEAWAYS("Giveaways", "gift", "Win something, for free");
+		PETS("Pets", "paw", "A small friend that follows you"), MUSIC("Music", "music", "Your song and its words"), FRIENDS("Friends", "people", "See who is online"), GIVEAWAYS("Giveaways", "gift", "Win something, for free"),
+		SETTINGS("Settings", "gear", "Make it look, sound and feel the way you like");
 
 		public final Component title;
 		public final String symbol;

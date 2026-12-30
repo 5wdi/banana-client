@@ -139,6 +139,32 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		inWorld(pose, collector, camera, clock(), CatLife.YOURS, at, worldCat, CatBody.Coat.yours());
 	}
 
+	/** The names of the cats, yours and those of others. */
+	static void names(NameTags.Tag tag) {
+		Minecraft minecraft = Minecraft.getInstance();
+		OtherCats.names(tag);
+		if (minecraft.player == null || !CatLife.hasCat() || !Settings.shownName(true)) {
+			return;
+		}
+		// Through your own eyes you only see a cat that isn't on you.
+		if (CatLife.YOURS.inWorld() || !minecraft.options.getCameraType().isFirstPerson() && !minecraft.player.isInvisible()) {
+			String id = NameTags.yourCat();
+			name(tag, CatLife.YOURS, minecraft.player, NameTags.cat(id, NameTags.given("cat", id)));
+		}
+	}
+
+	/** On the ground the name is above the cat. On a player it is beside it, so it isn't in the way of the player's own name. */
+	static void name(NameTags.Tag tag, CatLife.Cat cat, net.minecraft.world.entity.player.Player owner, String name) {
+		Vec3 feet = owner.getPosition(partialTick());
+		if (cat.inWorld()) {
+			tag.show(name, cat.position(feet, false).add(0, mix(HEAD_SIZE, WORLD_SIZE, cat.at(CatLife.Place.GROUND)) * 0.95 + 0.16, 0), 0F);
+			return;
+		}
+		double low = owner.isCrouching() ? 0.3 : 0;
+		double high = 2.12 * cat.at(CatLife.Place.HEAD) + 1.72 * cat.at(CatLife.Place.SHOULDER) + 1.2 * cat.at(CatLife.Place.ARMS);
+		tag.show(name, feet.add(0, high * owner.getScale() - low, 0), 0.36F + 0.22F * cat.at(CatLife.Place.SHOULDER) + 0.25F * cat.at(CatLife.Place.ARMS));
+	}
+
 	static float partialTick() {
 		return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
 	}

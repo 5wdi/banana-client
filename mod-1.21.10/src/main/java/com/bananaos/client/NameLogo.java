@@ -17,8 +17,13 @@ public final class NameLogo {
 	private NameLogo() {
 	}
 
+	/** The name in the player list. */
+	public static Component inTab(UUID player, Component name) {
+		return Modules.LOGO_WHERE.chosen() == 2 ? name : with(player, name);
+	}
+
 	/** The name with a banana in front of it, if that player uses Banana Client. */
-	public static Component with(UUID player, Component name) {
+	private static Component with(UUID player, Component name) {
 		if (broken || !Modules.NAME_LOGO.isOn()) {
 			return name;
 		}
@@ -33,8 +38,8 @@ public final class NameLogo {
 	}
 
 	/** The name above the head. When the game hides it, it stays hidden. */
-	static void tag(Avatar player, AvatarRenderState state) {
-		if (state.nameTag != null) {
+	public static void tag(Avatar player, AvatarRenderState state) {
+		if (state.nameTag != null && Modules.LOGO_WHERE.chosen() != 1) {
 			state.nameTag = with(player.getUUID(), state.nameTag);
 		}
 	}

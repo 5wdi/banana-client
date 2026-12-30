@@ -70,7 +70,7 @@ public final class Toasts {
 	 * @param text more about it, or empty
 	 */
 	public static void show(String symbol, String title, String text, Sound sound) {
-		if (broken) {
+		if (broken || Settings.MESSAGES.chosen() == 0) {
 			return;
 		}
 		for (Toast each : SHOWN) {
@@ -87,6 +87,9 @@ public final class Toasts {
 	}
 
 	private static void play(Sound sound) {
+		if (Settings.MESSAGES.chosen() != 2) {
+			return;
+		}
 		if (sound == Sound.SOFT) {
 			play(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.35F);
 		} else if (sound == Sound.BIG) {

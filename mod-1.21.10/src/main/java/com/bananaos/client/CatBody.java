@@ -29,7 +29,7 @@ final class CatBody {
 	private static final int FULL_BRIGHT = 0xF000F0;
 	private static final int COLORS = 4;
 	/** Seconds until the cat starts over. */
-	private static final float ROUTINE = 18F;
+	private static final float ROUTINE = 36F;
 	/** The middle of the body while lying down, where it rolls around. */
 	private static final float MIDDLE = 21F;
 
@@ -69,11 +69,55 @@ final class CatBody {
 		float curl;
 		float sleepy;
 		float stretch;
+		/** Something it does for a moment while it sits. */
+		Act act = Act.NONE;
+		/** How far it is with that, from 0 to 1, and how much of it to see. */
+		float done;
+		float acting;
+
+		/** How much of a thing it does right now. */
+		float acts(Act which) {
+			return this.act == which ? this.acting * (1F - Math.min(1F, this.lying)) * (1F - this.petted) : 0F;
+		}
 
 		/** How much of it is on its back. */
 		float back() {
 			return Math.max(0F, 1F - Math.abs(this.roll - PI) / PI);
 		}
+	}
+
+	/** Small things a cat does while it sits, with the seconds they take. */
+	enum Act {
+		NONE(1F), WASH(4.2F), YAWN(2.6F), SCRATCH(2.8F), POUNCE(2.6F), SPIN(1.5F), BEG(3.6F), SWISH(3F), SHAKE(1.1F), PEEK(3.2F), DANCE(4F);
+
+		final float takes;
+
+		Act(float takes) {
+			this.takes = takes;
+		}
+
+		/** Picks one that suits the moment: on a head or a shoulder there is no room for the wild ones all the time. */
+		static Act any(int number) {
+			Act[] all = values();
+			return all[1 + Math.floorMod(number, all.length - 1)];
+		}
+	}
+
+	/** Which thing it does when. It goes by the clock alone, so it needs no memory. */
+	static void act(Mood mood, float seconds, float amount) {
+		int often = Modules.CAT_MOVES.chosen();
+		// Seconds from the start of one thing to the start of the next.
+		float every = often == 0 ? 14F : often == 1 ? 7F : 4.6F;
+		int number = (int) (seconds / every);
+		// Always another one than before, in an order that looks random.
+		Act act = Act.any(number * 7 + number / 10 * 3);
+		float time = seconds - number * every - 0.4F;
+		if (amount <= 0F || time <= 0F || time >= act.takes) {
+			return;
+		}
+		mood.act = act;
+		mood.done = time / act.takes;
+		mood.acting = Cosmetics.ease(time, 0F, 0.35F) * (1F - Cosmetics.ease(time, act.takes - 0.4F, act.takes)) * amount;
 	}
 
 	/** What a cat does where it was sat down. It sits, and now and then lies down for a while and sits up again. */
@@ -268,8 +312,13 @@ final class CatBody {
 			return;
 		}
 		float t = seconds % ROUTINE;
-		mood.lying += (Cosmetics.ease(t, 6F, 7F) - Cosmetics.ease(t, 16F, 17F)) * amount;
+		// Lies down twice, and only the first time it rolls over. The second time it dozes with its tail around it.
+		mood.lying += (Cosmetics.ease(t, 6F, 7F) - Cosmetics.ease(t, 16F, 17F) + Cosmetics.ease(t, 26F, 27.4F) - Cosmetics.ease(t, 34F, 35.2F)) * amount;
 		mood.roll += turned(PI * (Cosmetics.ease(t, 7.8F, 9F) + Cosmetics.ease(t, 13.8F, 15F)), amount);
+		float calm = (Cosmetics.ease(t, 27.4F, 29F) - Cosmetics.ease(t, 32F, 33F)) * amount;
+		mood.curl += calm;
+		mood.sleepy += calm;
+		mood.stretch += (Cosmetics.ease(t, 33F, 33.6F) - Cosmetics.ease(t, 34F, 34.6F)) * amount;
 	}
 
 	/** A part of a roll. It fades out to the side it is closer to, as all the way around is the same as not at all. */
@@ -339,6 +388,7 @@ final class CatBody {
 			leg.z = mix(leg.z, front ? -5F : 5F, back);
 			leg.zRot = back * side * -0.25F;
 		}
+		this.act(clock, mood);
 		if (petted > 0F && lying < 1F && back <= 0F) {
 			// Kneads with its front paws.
 			this.legs[0].y -= petted * (1F - lying) * 0.7F * Math.max(0F, Mth.sin(clock * 6F));
@@ -353,6 +403,155 @@ final class CatBody {
 		this.tailTip.xRot = mix(mix(0.94F, 0.1F, lying) - 0.5F * petted + 0.12F * sway, 0.05F, curl);
 		// Around its side, and only the tip still moves.
 		this.tailTip.zRot = mix(0.45F, 0.14F, curl) * Mth.sin(clock * 2.2F - 0.9F) - 1.65F * curl;
+		this.actTail(clock, mood);
+	}
+
+	private void eyes(float shut) {
+		this.lids.visible = shut > 0.02F;
+		this.lids.y = shut - 1F;
+		this.lids.yScale = shut;
+	}
+
+	/** Changes how it sits into what it does right now. */
+	private void act(float clock, Mood mood) {
+		this.all.yRot = 0F;
+		for (ModelPart leg : this.legs) {
+			leg.yScale = 1F;
+		}
+		float amount = mood.acts(mood.act);
+		if (amount <= 0F) {
+			return;
+		}
+		float t = mood.done;
+		ModelPart paw = this.legs[0];
+		ModelPart other = this.legs[1];
+		switch (mood.act) {
+			case WASH -> {
+				// Lifts a paw to its mouth, licks it, and then wipes over its ear.
+				float wipe = Cosmetics.ease(t, 0.5F, 0.6F) * (1F - Cosmetics.ease(t, 0.92F, 1F));
+				float lick = Mth.sin(clock * 11F);
+				float rub = Mth.sin(clock * 7F);
+				paw.xRot = mix(paw.xRot, -2.0F - 0.38F * wipe + 0.1F * lick * (1F - wipe) + 0.3F * rub * wipe, amount);
+				paw.yScale = mix(1F, 0.62F + 0.14F * wipe, amount);
+				paw.zRot = mix(paw.zRot, 0.12F - 0.62F * wipe, amount);
+				paw.x += 0.9F * wipe * amount;
+				paw.y -= 0.8F * amount;
+				this.head.xRot += amount * (0.34F + 0.13F * lick * (1F - wipe) + 0.1F * wipe);
+				this.head.yRot = mix(this.head.yRot, -0.22F, amount);
+				this.head.zRot = mix(this.head.zRot, 0.1F + (0.28F + 0.12F * rub) * wipe, amount);
+				this.eyes(Math.max(this.lids.visible ? this.lids.yScale : 0F, amount * (0.55F + 0.45F * wipe)));
+			}
+			case YAWN -> {
+				float wide = Mth.sin(t * PI);
+				this.head.xRot = mix(this.head.xRot, -0.62F * wide, amount);
+				this.head.yRot *= 1F - amount;
+				this.head.y -= 0.5F * wide * amount;
+				this.body.yScale += 0.04F * wide * amount;
+				this.eyes(Math.max(this.lids.visible ? this.lids.yScale : 0F, wide * amount));
+			}
+			case SCRATCH -> {
+				// A back paw goes behind the ear, very quickly.
+				ModelPart back = this.legs[2];
+				float fast = Mth.sin(clock * 34F);
+				// Beside the head, on the side where that leg is.
+				float side = back.x < 0F ? -1F : 1F;
+				back.x = mix(back.x, 3.3F * side, amount);
+				back.y = mix(back.y, this.head.y + 4.4F, amount);
+				back.z = mix(back.z, this.head.z + 5.2F, amount);
+				back.xRot = mix(back.xRot, -2.5F + 0.26F * fast, amount);
+				back.zRot = mix(back.zRot, 0.12F * side, amount);
+				this.head.zRot = mix(this.head.zRot, (0.38F + 0.05F * fast) * side, amount);
+				this.head.xRot += 0.16F * amount;
+				this.head.yRot = mix(this.head.yRot, 0.25F, amount);
+				this.all.zRot += 0.07F * amount;
+				this.eyes(Math.max(this.lids.visible ? this.lids.yScale : 0F, 0.8F * amount));
+			}
+			case POUNCE -> {
+				// Gets low, wiggles, and jumps.
+				float low = Cosmetics.ease(t, 0F, 0.2F) * (1F - Cosmetics.ease(t, 0.62F, 0.68F));
+				float jump = Mth.clamp((t - 0.64F) / 0.28F, 0F, 1F);
+				float air = Mth.sin(jump * PI);
+				this.all.yRot += low * 0.13F * Mth.sin(clock * 19F) * amount;
+				this.all.y -= 5.2F * air * amount;
+				this.body.xRot += (0.2F * low - 0.12F * air) * amount;
+				this.head.y += (2.4F * low - 0.6F * air) * amount;
+				this.head.z -= 0.9F * low * amount;
+				this.head.yRot *= 1F - low * amount;
+				paw.xRot += (-0.5F * low - 0.75F * air) * amount;
+				other.xRot += (-0.5F * low - 0.75F * air) * amount;
+				paw.y += 1.3F * low * amount;
+				other.y += 1.3F * low * amount;
+			}
+			case SPIN -> {
+				// Once around itself, after its own tail.
+				float air = Math.abs(Mth.sin(t * PI * 3F));
+				this.all.yRot += 2F * PI * Cosmetics.ease(t, 0.08F, 0.92F);
+				this.all.y -= 1.3F * air * amount;
+				this.head.yRot = mix(this.head.yRot, 0.75F, amount);
+				paw.xRot += 0.3F * Mth.sin(clock * 21F) * amount;
+				other.xRot -= 0.3F * Mth.sin(clock * 21F) * amount;
+			}
+			case BEG, DANCE -> {
+				// Up on its back legs, waving both front paws.
+				boolean dances = mood.act == Act.DANCE;
+				float beat = clock * (dances ? 7.5F : 6F);
+				float sway = Mth.sin(beat * 0.5F);
+				this.body.y = mix(this.body.y, 3.9F - MIDDLE, amount);
+				this.body.z = mix(this.body.z, 4.1F, amount);
+				this.body.xRot = mix(this.body.xRot, 0.2F, amount);
+				this.head.y = mix(this.head.y, 5.7F - MIDDLE, amount);
+				this.head.z = mix(this.head.z, -1.9F, amount);
+				this.head.xRot = mix(this.head.xRot, dances ? 0.05F * Mth.sin(beat) : -0.08F, amount);
+				for (int i = 0; i < 2; i++) {
+					ModelPart front = this.legs[i];
+					float side = i == 0 ? 1F : -1F;
+					float wave = Mth.sin(beat + (dances ? i * PI : 0F));
+					front.y = mix(front.y, 8.4F - MIDDLE, amount);
+					front.z = mix(front.z, -1.2F, amount);
+					front.xRot = mix(front.xRot, -1.25F + 0.4F * wave, amount);
+					front.zRot = mix(front.zRot, -0.16F * side, amount);
+					front.yScale = mix(1F, 0.72F, amount);
+				}
+				if (dances) {
+					this.all.zRot += 0.13F * sway * amount;
+					this.all.y -= 0.9F * Math.abs(Mth.sin(beat * 0.5F)) * amount;
+					this.head.zRot = mix(this.head.zRot, -0.24F * sway, amount);
+				} else {
+					this.head.zRot = mix(this.head.zRot, 0.16F * sway, amount);
+				}
+			}
+			case SHAKE -> {
+				float shake = Mth.sin(clock * 38F) * (1F - t);
+				this.all.yRot += 0.16F * shake * amount;
+				this.head.zRot += 0.38F * shake * amount;
+				this.eyes(Math.max(this.lids.visible ? this.lids.yScale : 0F, amount));
+			}
+			case PEEK -> {
+				// Leans forward and looks to one side, then to the other.
+				float side = Cosmetics.ease(t, 0.1F, 0.25F) - 2F * Cosmetics.ease(t, 0.45F, 0.6F);
+				this.head.z -= 1.5F * amount;
+				this.head.y += 0.9F * amount;
+				this.head.xRot = mix(this.head.xRot, 0.5F, amount);
+				this.head.yRot = mix(this.head.yRot, 0.75F * side, amount);
+				this.head.zRot = mix(this.head.zRot, 0.18F * side, amount);
+				this.body.xRot += 0.08F * amount;
+			}
+			default -> {
+			}
+		}
+	}
+
+	/** The tail goes along with it. */
+	private void actTail(float clock, Mood mood) {
+		float swish = mood.acts(Act.SWISH);
+		float excited = mood.acts(Act.POUNCE) + 0.7F * mood.acts(Act.DANCE) + 0.5F * mood.acts(Act.BEG);
+		float fast = Mth.sin(clock * 9F);
+		// Straight up and quick, like a cat that sees a bird.
+		this.tail.xRot = mix(this.tail.xRot, 2.5F, 0.85F * swish) + 0.35F * excited;
+		this.tail.yRot += (0.75F * swish + 0.4F * excited) * fast;
+		this.tail.zRot += 0.35F * swish * Mth.sin(clock * 9F - 0.6F);
+		this.tailTip.xRot = mix(this.tailTip.xRot, 0.35F + 0.3F * Mth.sin(clock * 4.5F), swish);
+		this.tailTip.zRot += 0.8F * swish * Mth.sin(clock * 9F - 1.2F);
 	}
 
 	void submit(PoseStack pose, SubmitNodeCollector collector, Coat coat, float clock, int light, int overlay) {

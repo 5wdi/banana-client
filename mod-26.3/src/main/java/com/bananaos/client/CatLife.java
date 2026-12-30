@@ -120,6 +120,8 @@ public final class CatLife {
 			if (this.inWorld()) {
 				this.rest.apply(mood, this.to == Place.GROUND ? Util.getMillis() : this.hoppedAt(), this.at(Place.GROUND));
 			}
+			// In your arms it lies still. While it hops, what it did fades out.
+			CatBody.act(mood, this.to == Place.ARMS ? 0F : this.since(), this.to == Place.ARMS ? 0F : this.at(this.to));
 		}
 
 		/** Where it is out in the world, on its way between its player and its seat. */

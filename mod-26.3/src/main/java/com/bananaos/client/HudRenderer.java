@@ -9,8 +9,9 @@ import net.minecraft.network.chat.Component;
 
 /** Draws the modules over the game. Call between {@link Ui#begin} and {@link Ui#end}. */
 public final class HudRenderer {
-	public static final int YELLOW = 0xFFFFD23F;
-	public static final int ORANGE = 0xFFFF9F1C;
+	/** The two colors of everything that stands out; another pair can be chosen in the settings. */
+	public static int YELLOW = 0xFFFFD23F;
+	public static int ORANGE = 0xFFFF9F1C;
 	private static final float GAP = 6;
 	private static final float EDGE = 8;
 
