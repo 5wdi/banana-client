@@ -1,20 +1,45 @@
 package com.bananaos.client;
 
 import com.bananaos.BananaOs;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 
 /** The small banana next to everyone who plays with Banana Client, in the player list and above their head. */
 public final class NameLogo {
 	/** A letter of our own font that looks like a banana, and a narrow space. White, so it keeps its colors next to a colored name. */
-	private static final Component LOGO = Component.literal("\uE000 ").withStyle(style -> style.withFont(new FontDescription.Resource(BananaOs.id("logo"))).withColor(0xFFFFFF));
+	private static final Map<Rank, Component> LOGOS = new EnumMap<>(Rank.class);
+
+	static {
+		for (Rank rank : Rank.values()) {
+			LOGOS.put(rank, Component.literal(rank.banana + " ").withStyle(style -> style.withFont(new FontDescription.Resource(BananaOs.id("logo"))).withColor(0xFFFFFF)));
+		}
+	}
 
 	private static boolean broken;
 
 	private NameLogo() {
+	}
+
+	/** The banana of a rank, with a small space after it. */
+	static Component of(Rank rank) {
+		return LOGOS.get(rank);
+	}
+
+	/** The same banana as a picture. */
+	public static Identifier picture(Rank rank) {
+		return BananaOs.id("textures/font/logo" + switch (rank) {
+			case OWNER -> "_gold";
+			case STAFF -> "_cool";
+			case BOOSTER -> "_purple";
+			case TESTER -> "_green";
+			default -> "";
+		} + ".png");
 	}
 
 	/** The name in the player list. */
@@ -29,12 +54,18 @@ public final class NameLogo {
 		}
 		try {
 			// Next to each other instead of inside, so neither takes over the color of the other.
-			return Online.uses(player) ? Component.empty().append(LOGO).append(name) : name;
+			return Online.uses(player) ? Component.empty().append(LOGOS.get(rank(player))).append(name) : name;
 		} catch (RuntimeException e) {
 			broken = true;
 			ClientSettings.LOGGER.warn("Banana Client: the logo next to names is off until the next start", e);
 			return name;
 		}
+	}
+
+	/** Gold for the owners, purple for boosters and so on. */
+	private static Rank rank(UUID player) {
+		Looks looks = Looks.isYou(player) ? null : Online.looks(player);
+		return looks == null ? Looks.isYou(player) ? Rank.yours() : Rank.NONE : looks.rank();
 	}
 
 	/** The name above the head. When the game hides it, it stays hidden. */

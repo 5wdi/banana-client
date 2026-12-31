@@ -1,9 +1,10 @@
 // The file check and the download picker.
 {
-  const VERSION = "2.2.0", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
+  const VERSION = "2.2.1", FILES = document.documentElement.dataset.files, DISCORD = "https://discord.gg/bananaclient";
   // Update these when a new version comes out: SHA-256 of each file.
-  const NOW = [["1.21.10", "ea6449ae6ac18d4035ab526d5d434fbe657b3d66c3ff84bb3244a767d9537c5e", 894504], ["1.21.11", "c424faece34433b24e94a0b0a576aa80f8f0d753f1a7c737331fee4d1b466f1c", 977711], ["26.2", "d3585f015fc6b30afd6e9bfe75dd3134e551d6360df8413ffc8a70d30f82bbdf", 964404], ["26.3", "6300c459e71ae910ad7ba89559a0a97560eb4c8789e8d1b25f7a8b42c4b18054", 1003510]];
+  const NOW = [["1.21.10", "0e74722db448414fc0bb6980fc6d7f9e5305acb42b93f53f36784c89faeb4194", 1010758], ["1.21.11", "54e9f414c9c00c8e86feefdd084ab82001cd86bd2e23c5ed9ea1613acba57e26", 1093950], ["26.2", "2196d68fbb07ef3f1885444e32274139ee20fa84b66d28a3f309c866f379147b", 1081513], ["26.3", "26d503c391ee6be987fd73b289f67da4c7515437e01fefb012ddbcd6ace5b6cb", 1120447]];
   const OLD = {
+    "ea6449ae6ac18d4035ab526d5d434fbe657b3d66c3ff84bb3244a767d9537c5e": "2.2.0 for 1.21.10, just the menu", "c424faece34433b24e94a0b0a576aa80f8f0d753f1a7c737331fee4d1b466f1c": "2.2.0 for 1.21.11, just the menu", "d3585f015fc6b30afd6e9bfe75dd3134e551d6360df8413ffc8a70d30f82bbdf": "2.2.0 for 26.2, just the menu", "6300c459e71ae910ad7ba89559a0a97560eb4c8789e8d1b25f7a8b42c4b18054": "2.2.0 for 26.3, just the menu",
     "3fff24c8bd54ee3f5ea402a5668cc8991d3b2b67957df724f8048461dcd6e73c": "2.1.3 for 1.21.10, just the menu", "a6f2ef9ae38a03543aba1ccb8e0b2824bff5b8fa3733df11c22d7e4c7a278101": "2.1.3 for 1.21.11, just the menu", "c76fe5e108a36fa8933a415f026ea38aa506a475fe322cd58c5ec1456c59faa4": "2.1.3 for 26.2, just the menu", "4dd558b2e084d543df3c5c1152ed04a3c84709906e71ddf6e3a2fb7e5cc69feb": "2.1.3 for 26.3, just the menu",
     "2cff1718b4f89b6098f87f85f998d8196f40f79d06f6dc379976eace96896508": "2.1.2 for 1.21.10, just the menu", "6e87ad49d4fb3803654a9c9a097d5067c8201239e69b911dc402d9f977b2c133": "2.1.2 for 1.21.11, just the menu", "569c76f3d9cbae045bf33dfc3b56989948d74b754bae9507ed5596ac14f04f79": "2.1.2 for 26.2, just the menu", "d4b83cc9f8d12775d488d1733d03ae2f73b462a715422bbf4a4633c35cd47d97": "2.1.2 for 26.3, just the menu",
     "52ace3a242cd50d63af576755ef4d8956d0bfaf6e2fc5f9402d65413030ac0e3": "2.1.1 for 1.21.10, just the menu", "42ced8f70300c47ef590c87c00f01ae954ca14ab8950d9fd9058937c9d4d4ccc": "2.1.1 for 1.21.11, just the menu", "7463d49706db924209a8912862eb298a3c0b500ad3e8d26f247718a6dacaa70c": "2.1.1 for 26.2, just the menu", "5b8a4fb9107bcd6c86e2f78c15be0a359fa86b7d383d6b6c104e0d17f56ef990": "2.1.1 for 26.3, just the menu",
@@ -23,7 +24,7 @@
 
   // --- what the mod does ---
   $("#facts").innerHTML = [
-    ["wifi", "It asks before it goes online", "Friends, giveaways and seeing each other's cats and pets need our server. The menu asks you once, and you can say no. Then it only reads one small file from this website, for your Discord status."],
+    ["wifi", "It asks before it goes online", "Friends, the Live Chat, giveaways and seeing each other's cats and pets need our server. The menu asks you once, and you can say no. Then it only reads one small file from this website, for your Discord status."],
     ["shield", "It never touches your login", "It asks Minecraft for your name and your skin so it can show them. It never asks for the login token, which is what a RAT wants. If you go online, it shows who you are with the key Minecraft uses to sign chat."],
     ["layout", "It saves one file", "Your menu settings go in config/bananaos-client.json. You can open it in Notepad and read it."],
     ["keyboard", "Your keys stay in the game", "Keystrokes lights up while a key is down. It doesn't save or send what you press."]

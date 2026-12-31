@@ -1,6 +1,6 @@
 // Who is it really? See "Proving who you are" in PROTOCOL.md.
 import { DAY, MINUTE, SECOND, cleanUuid, packUuids, text } from "./clean.js";
-import { BUILT_IN } from "./keys.js";
+import { BUILT_IN, PROFILE_KEYS } from "./keys.js";
 
 const KEYS = "https://api.minecraftservices.com/publickeys";
 const NAMES = ["https://api.minecraftservices.com/minecraft/profile/lookup/", "https://api.mojang.com/user/profile/", "https://sessionserver.mojang.com/session/minecraft/profile/"];
@@ -135,12 +135,41 @@ export async function checkHello(hello, uuid, host, nonce, mojang) {
 	return "Couldn't check that this is your Minecraft account.";
 }
 
+let profileKeys = null;
+
+/**
+ * The name in a profile that the player's own game got from Mojang, with Mojang's signature on it. So this server doesn't
+ * have to ask Mojang, who doesn't answer servers like this one. Gives null if it isn't theirs, isn't signed or is too old.
+ */
+export async function signedName(uuid, profile, keys = PROFILE_KEYS) {
+	const signature = fromBase64(profile?.signature);
+	const value = profile?.value;
+	if (!signature || typeof value !== "string" || value.length > 4096) {
+		return null;
+	}
+	try {
+		const load = () => Promise.all(keys.map((key) => importKey(fromBase64(key), "SHA-1")));
+		const known = keys === PROFILE_KEYS ? await (profileKeys ??= load()) : await load();
+		const right = await Promise.all(known.map((key) => verify(key, signature, new TextEncoder().encode(value))));
+		const inside = JSON.parse(atob(value));
+		// Not older than the name lookup, or somebody could come back with the name they had last year.
+		if (!right.includes(true) || !Number.isFinite(inside.timestamp) || Math.abs(Date.now() - inside.timestamp) > 2 * DAY) {
+			return null;
+		}
+		return withDashes(inside.profileId) === uuid ? text(inside.profileName, 25) || null : null;
+	} catch {
+		return null;
+	}
+}
+
+const withDashes = (id) => cleanUuid(String(id).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5"));
+
 /** The name Mojang has for a player, or null if Mojang can't be reached. */
 export async function lookUpName(uuid) {
 	for (const address of NAMES) {
 		const profile = await getJson(address + uuid.replaceAll("-", ""));
 		const name = text(profile?.name, 25);
-		if (name && cleanUuid(String(profile.id).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5")) === uuid) {
+		if (name && withDashes(profile.id) === uuid) {
 			return name;
 		}
 	}

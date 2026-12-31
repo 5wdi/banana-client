@@ -32,6 +32,8 @@ public final class HudRenderer {
 		Minecraft minecraft = Minecraft.getInstance();
 		// The F3 screen needs the space.
 		if (minecraft.player != null && !Compat.hudHidden() && !(Compat.screen() instanceof HudEditorScreen) && !minecraft.getDebugOverlay().showDebugScreen()) {
+			Settings.color();
+			Overlay.draw(minecraft.player);
 			draw(false, 70F, "");
 		}
 	}

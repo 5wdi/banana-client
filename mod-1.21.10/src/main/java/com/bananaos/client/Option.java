@@ -1,6 +1,7 @@
 package com.bananaos.client;
 
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 /** Something to set about a module, shown when it is right-clicked: a number to slide, one of a few choices, or a key. */
 public final class Option {
@@ -18,6 +19,10 @@ public final class Option {
 	private final int normalKey;
 	private int key;
 	private float value;
+	/** For a choice between colors: the two of each one. */
+	public int @Nullable [][] colors;
+	/** The rank in our Discord that each choice takes, null for everyone. */
+	public Rank @Nullable [] needs;
 	/** What else has to happen when it changes. */
 	Runnable changed = () -> {
 	};
@@ -70,7 +75,14 @@ public final class Option {
 	}
 
 	public int chosen() {
-		return Math.round(this.value);
+		int chosen = Math.round(this.value);
+		// It stays picked for when the rank comes back.
+		return this.isLocked(chosen) ? Math.round(this.normal) : chosen;
+	}
+
+	/** Whether a choice is only for others. */
+	public boolean isLocked(int choice) {
+		return this.needs != null && this.needs[choice] != null && !Rank.yours().has(this.needs[choice]);
 	}
 
 	/** Keeps it within its limits, so a damaged settings file can't do any harm. */

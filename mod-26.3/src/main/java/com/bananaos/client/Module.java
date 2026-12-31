@@ -9,8 +9,16 @@ import org.jspecify.annotations.Nullable;
 /** One entry of the Banana Client menu that can be turned on and off. */
 public class Module {
 	public enum Tab {
-		UI("UI", "layout", "Things you see while you play"), VISUALS("Visuals", "sparkle", "New looks for your game"), COSMETICS("Cosmetics", "cat", "Dress up your player"),
-		PETS("Pets", "paw", "A small friend that follows you"), MUSIC("Music", "music", "Your song and its words"), FRIENDS("Friends", "people", "See who is online"), GIVEAWAYS("Giveaways", "gift", "Win something, for free"),
+		UI("UI", "layout", "Things you see while you play"),
+		VISUALS("Visuals", "sparkle", "New looks for your game"),
+		PVP("PvP", "swords", "Fair helpers for fights"),
+		COSMETICS("Cosmetics", "cat", "Dress up your player"),
+		PETS("Pets", "paw", "A small friend that follows you"),
+		TEXTURES("Texture Packs", "brush", "Banana looks for your items"),
+		MUSIC("Music", "music", "Your song and its words"),
+		CHAT("Live Chat", "chat", "Talk to everyone with Banana Client"),
+		FRIENDS("Friends", "people", "See who is online"),
+		GIVEAWAYS("Giveaways", "gift", "Win something, for free"),
 		SETTINGS("Settings", "gear", "Make it look, sound and feel the way you like");
 
 		public final Component title;
@@ -28,6 +36,11 @@ public class Module {
 	public final String id;
 	public final String symbol;
 	public final Component name;
+	/** The heading it stands under on its page, or empty. */
+	public String section = "";
+	/** The rank in our Discord it takes to see this at all, or null for everyone. */
+	@Nullable
+	public Rank needs;
 	public final Component description;
 	/** What can be set about it with a right click. */
 	public final List<Option> options = new ArrayList<>();
@@ -48,7 +61,22 @@ public class Module {
 	}
 
 	public boolean isOn() {
-		return this.on;
+		return this.on && !this.isHidden();
+	}
+
+	/** Whether it is for others only. */
+	public boolean isHidden() {
+		return this.needs != null && !Rank.yours().has(this.needs);
+	}
+
+	/** The heading it stands under in a tab. What the PvP tab puts on the screen is in the UI tab as well. */
+	public String heading(Tab where) {
+		return where == this.tab || where != Tab.UI ? this.section : "PvP";
+	}
+
+	/** Whether a tab has it. */
+	public boolean isIn(Tab where) {
+		return where == this.tab || where == Tab.UI && this instanceof Hud;
 	}
 
 	public void set(boolean on) {
@@ -68,7 +96,11 @@ public class Module {
 		private boolean failed;
 
 		protected Hud(String id, String symbol, String name, String description) {
-			super(Tab.UI, id, symbol, name, description);
+			this(Tab.UI, id, symbol, name, description);
+		}
+
+		protected Hud(Tab tab, String id, String symbol, String name, String description) {
+			super(tab, id, symbol, name, description);
 		}
 
 		/** Reads what to show, every tick while playing. */

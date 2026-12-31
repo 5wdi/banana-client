@@ -59,6 +59,23 @@ public final class SmoothTab {
 
 	/** Draws the list the way the game does, as far down as it is by now. */
 	public static void draw(GuiGraphicsExtractor graphics, Runnable game) {
+		float size = Modules.TAB_SIZE.get() / 100F;
+		Matrix3x2fStack pose = graphics.pose();
+		pose.pushMatrix();
+		try {
+			if (size != 1F) {
+				// It stays in the middle at the top.
+				pose.translate(graphics.guiWidth() / 2F, 0F);
+				pose.scale(size, size);
+				pose.translate(-graphics.guiWidth() / 2F, 0F);
+			}
+			drawSized(graphics, game);
+		} finally {
+			pose.popMatrix();
+		}
+	}
+
+	private static void drawSized(GuiGraphicsExtractor graphics, Runnable game) {
 		measuring = 0;
 		measuringLeft = WIDE;
 		measuringRight = 0;

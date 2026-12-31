@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { mojangHealth } from "./identity.js";
+import { fromBot } from "./ranks.js";
 import { Room } from "./room.js";
 
 /** The front door. Everybody gets sent to the one and only room. */
@@ -11,6 +12,11 @@ export default {
 		}
 		if (path === "/health" && request.method === "GET") {
 			return new Response(await mojangHealth());
+		}
+		if (path.startsWith("/discord/")) {
+			// Only our own bot gets past here, so nobody else can keep the room awake.
+			const message = await fromBot(request, path);
+			return message ? env.ONLINE.get(env.ONLINE.idFromName("main")).fetch(new Request(request.url, { method: "POST", body: JSON.stringify(message) })) : new Response("No.\n", { status: 403 });
 		}
 		return path === "/" ? new Response("Banana Client online works.\n") : new Response("Nothing here.\n", { status: 404 });
 	},
@@ -29,7 +35,8 @@ export class Online extends DurableObject {
 	}
 
 	fetch(request) {
-		return this.room.connect(request);
+		const path = new URL(request.url).pathname;
+		return path === "/v1" ? this.room.connect(request) : request.json().then((message) => this.room.ranks.hear(path, message));
 	}
 
 	webSocketMessage(socket, message) {

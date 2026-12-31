@@ -212,7 +212,7 @@ final class OtherCats {
 		}
 		for (Theirs theirs : PLAYERS.values()) {
 			if (theirs.coat != null && theirs.looks != null && !(theirs.owner.isInvisible() && (!theirs.inWorld() || theirs.hopping()))) {
-				Cosmetics.name(tag, theirs, theirs.owner, NameTags.cat(theirs.looks.cat(), theirs.looks.catName()));
+				Cosmetics.name(tag, theirs, theirs.owner, NameTags.cat(theirs.looks.cat()));
 			}
 		}
 	}

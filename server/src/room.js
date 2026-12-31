@@ -1,7 +1,9 @@
 import { DAY, LIMITS, MINUTE, SECOND, bytes, cleanLooks, cleanUuid, ipGroup, packUuids, text, unpackUuids } from "./clean.js";
+import { Chat } from "./chat.js";
 import { Friends } from "./friends.js";
 import { Giveaways } from "./giveaways.js";
-import { MojangKeys, checkHello, lookUpName, toBase64 } from "./identity.js";
+import { MojangKeys, checkHello, lookUpName, signedName, toBase64 } from "./identity.js";
+import { Ranks, isStaff } from "./ranks.js";
 
 /**
  * Players only see each other's looks if both have the other one on their watch list. In the game that is always so, as
@@ -30,6 +32,8 @@ export class Room {
 		this.sql("CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID");
 		this.friends = new Friends(this);
 		this.giveaways = new Giveaways(this);
+		this.ranks = new Ranks(this);
+		this.chat = new Chat(this);
 		this.mojang = new MojangKeys(
 			() => JSON.parse(this.sql("SELECT value FROM meta WHERE name = 'keys'")[0]?.value ?? "null"),
 			(keys) => this.sql("INSERT OR REPLACE INTO meta VALUES ('keys', ?)", JSON.stringify(keys)));
@@ -72,7 +76,7 @@ export class Room {
 	}
 
 	add(socket, { watch, ...saved }) {
-		const session = { looks: null, budget: LIMITS.newWatches, budgetAt: 0, ...saved, socket, watch: new Set(), seen: 0, windowStart: 0, messages: 0, adds: [], joined: null };
+		const session = { looks: null, rank: "", chat: false, budget: LIMITS.newWatches, budgetAt: 0, ...saved, socket, watch: new Set(), seen: 0, windowStart: 0, messages: 0, adds: [], joined: null };
 		this.sessions.set(socket, session);
 		if (session.uuid) {
 			this.online.set(session.uuid, session);
@@ -84,8 +88,8 @@ export class Room {
 	}
 
 	/** Keeps what we need after sleeping with the socket (16 KB at most, this is up to 5). It is never written to the database. */
-	save({ socket, host, nonce, born, uuid, name, confirmed, looks, budget, budgetAt, watch }) {
-		const small = { host, nonce, born, uuid, name, confirmed, budget, budgetAt };
+	save({ socket, host, nonce, born, uuid, name, confirmed, rank, chat, looks, budget, budgetAt, watch }) {
+		const small = { host, nonce, born, uuid, name, confirmed, rank, chat, budget, budgetAt };
 		try {
 			socket.serializeAttachment({ ...small, looks, watch: packUuids(watch) });
 		} catch {
@@ -145,6 +149,7 @@ export class Room {
 		for (const other of session.watch) {
 			this.removeWatch(session, other);
 		}
+		this.chat.leave(session);
 	}
 
 	/** Closes connections that never said hello or went silent. Without a timer, as that would keep us awake. */
@@ -222,6 +227,13 @@ export class Room {
 			case "friend.accept": return this.friends.accept(session, cleanUuid(message.uuid));
 			case "friend.decline": return this.friends.remove(session, cleanUuid(message.uuid), ["in"]);
 			case "friend.remove": return this.friends.remove(session, cleanUuid(message.uuid), ["friend", "out"]);
+			case "link.code": return this.ranks.code(session);
+			case "chat.join": return this.chat.join(session);
+			case "chat.leave": return this.chat.leave(session);
+			case "chat.say": return this.chat.say(session, message.text);
+			case "chat.report": return this.chat.report(session, message.id);
+			case "chat.delete": return this.chat.delete(session, message.id);
+			case "chat.mute": return this.chat.mute(session, message.uuid, message.minutes);
 			case "give.join": return this.giveaways.join(session, message.id);
 			case "give.leave": return this.giveaways.quit(session, message.id);
 			case "give.new": return this.isAdmin(session) && this.giveaways.start(session, message);
@@ -249,7 +261,7 @@ export class Room {
 		if (wrong) {
 			return session.left || this.refuse(session, wrong);
 		}
-		const { name, confirmed } = await this.findName(uuid, text(message.name, 16) || "Player");
+		const { name, confirmed } = await this.findName(uuid, text(message.name, 16) || "Player", await signedName(uuid, message.profile, this.profileKeys));
 		if (session.left) {
 			return;
 		}
@@ -258,10 +270,10 @@ export class Room {
 			this.send(before, { t: "no", why: "You joined from somewhere else." });
 			this.leave(before, 4000, "no", true);
 		}
-		Object.assign(session, { uuid, name, confirmed, born: Date.now(), busy: false });
+		Object.assign(session, { uuid, name, confirmed, rank: this.ranks.of(uuid), born: Date.now(), busy: false });
 		this.online.set(uuid, session);
 		this.save(session);
-		this.send(session, { t: "welcome", admin: this.isAdmin(session) });
+		this.tellRank(session, "welcome");
 		this.friends.tell(session);
 		this.giveaways.tell(session);
 		this.giveaways.tellWins(session);
@@ -270,14 +282,26 @@ export class Room {
 		}
 	}
 
-	/** The name from Mojang. If Mojang can't be reached the last one it told us, or else what the client claims, but not confirmed. */
-	async findName(uuid, claimed) {
+	/** Tells a player what they are, and everybody around them. */
+	tellRank(session, type = "rank") {
+		this.send(session, { t: type, admin: this.isAdmin(session), staff: this.chat.mayModerate(session), rank: session.rank });
+		this.save(session);
+		for (const watcher of this.watchers.get(session.uuid) ?? []) {
+			this.show(session, watcher);
+		}
+	}
+
+	/** The name from Mojang, best the one that is signed. If Mojang can't be reached the last one it told us, or else what the client claims, but not confirmed. */
+	async findName(uuid, claimed, signed = null) {
 		const known = this.sql("SELECT * FROM players WHERE uuid = ?", uuid)[0];
 		// Mojang doesn't like many questions, so the same name is only looked up once a day. Admins always are.
-		if (known?.confirmed && known.name === claimed && Date.now() - known.checked < DAY && !this.admins.has(claimed.toLowerCase())) {
+		if (!signed && known?.confirmed && known.name === claimed && Date.now() - known.checked < DAY && !this.admins.has(claimed.toLowerCase())) {
 			return { name: known.name, confirmed: true };
 		}
-		const name = await lookUpName(uuid);
+		const name = signed ?? await lookUpName(uuid);
+		if (name && known?.confirmed && known.name === name && Date.now() - known.checked < DAY) {
+			return { name, confirmed: true };
+		}
 		if (name) {
 			// Names move on: whoever had this one before doesn't have it now.
 			this.sql("UPDATE players SET confirmed = 0 WHERE lower = ? AND uuid <> ? AND confirmed = 1", name.toLowerCase(), uuid);
@@ -303,14 +327,16 @@ export class Room {
 		return session.confirmed && !session.left;
 	}
 
-	isAdmin({ uuid, name, confirmed }) {
-		return this.admins.has(uuid) || (confirmed && this.admins.has(name.toLowerCase()));
+	isAdmin({ uuid, name, confirmed, rank }) {
+		return rank === "OWNER" || this.admins.has(uuid) || (confirmed && this.admins.has(name.toLowerCase()));
 	}
 
 	/** Deletes everything we know about a player. */
 	forget(session) {
 		const { uuid } = session;
 		this.giveaways.forget(uuid);
+		this.chat.forget(uuid);
+		this.ranks.forget(uuid);
 		const friends = this.friends.forget(uuid);
 		this.sql("DELETE FROM players WHERE uuid = ?", uuid);
 		this.send(session, { t: "no", why: "Everything about you is deleted." });
@@ -329,8 +355,14 @@ export class Room {
 
 	show(player, watcher) {
 		if (player.looks && this.sees(watcher, player)) {
-			this.send(watcher, { t: "looks", uuid: player.uuid, looks: player.looks });
+			this.send(watcher, { t: "looks", uuid: player.uuid, looks: this.allowed(player) });
 		}
+	}
+
+	/** What others see of a player: some things are only for some ranks. */
+	allowed({ looks, rank }) {
+		const cape = looks.cape === "GOLD" && !isStaff(rank) || looks.cape === "BOOSTER" && !isStaff(rank) && rank !== "BOOSTER" ? "MEMBER" : looks.cape;
+		return { ...looks, cape, emote: rank === "OWNER" ? looks.emote : "", rank };
 	}
 
 	wear(session, from) {

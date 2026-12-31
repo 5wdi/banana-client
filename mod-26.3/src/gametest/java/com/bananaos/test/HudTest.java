@@ -56,9 +56,22 @@ public class HudTest implements FabricClientGameTest {
 			}
 			ClientSettings.PLACES.clear();
 			ClientSettings.SIZES.clear();
+			// Its welcome takes a while.
+			com.bananaos.client.Settings.WELCOME.set(0);
+			// Or the question about going online lies over the menu.
+			ClientSettings.pick("online", "no");
 		});
 
-		if (!"cats".equals(System.getenv("BANANA_TEST"))) {
+		if ("221".equals(System.getenv("BANANA_TEST"))) {
+			this.part("2.2.1", () -> this.news(context));
+			System.out.println("HUDTEST done with 2.2.1 " + this.problems);
+		}
+		boolean menus = "menus".equals(System.getenv("BANANA_TEST"));
+		if (menus) {
+			this.part("menu", () -> this.menu(context));
+			this.part("new settings", () -> this.newSettings(context));
+		}
+		if (!menus && !"cats".equals(System.getenv("BANANA_TEST")) && !"221".equals(System.getenv("BANANA_TEST"))) {
 			this.part("vanilla HUD", () -> this.vanilla(context));
 			this.part("editor", () -> this.editor(context));
 			this.part("Banana Hotbar", () -> this.hotbar(context));
@@ -66,12 +79,14 @@ public class HudTest implements FabricClientGameTest {
 			this.part("zoom", () -> this.zoom(context));
 			this.part("menu", () -> this.menu(context));
 		}
+		if (!menus && !"221".equals(System.getenv("BANANA_TEST"))) {
 		this.part("cat on you", () -> this.catOnYou(context));
 		this.part("cat in the world", () -> this.catInWorld(context));
 		this.part("free look", () -> this.freeLook(context));
 		this.part("chat", () -> this.chat(context));
 		this.part("blur", () -> this.blur(context));
 		this.part("new settings", () -> this.newSettings(context));
+		}
 
 		// Free look must not go along into another world.
 		this.close(context);
@@ -91,6 +106,8 @@ public class HudTest implements FabricClientGameTest {
 
 		context.runOnClient(mc -> {
 			Modules.FREE_LOOK_KEY.reset();
+			com.bananaos.client.Settings.WELCOME.reset();
+			ClientSettings.pick("online", "");
 			on.forEach(Module::set);
 			keys.forEach((module, key) -> module.key = key);
 			ClientSettings.PLACES.clear();
@@ -636,6 +653,231 @@ public class HudTest implements FabricClientGameTest {
 
 	private static boolean named(String screen) {
 		return Compat.screen() != null && Compat.screen().getClass().getSimpleName().equals(screen);
+	}
+
+	// --- 2.2.1 ---
+
+	private static void field(Class<?> of, String name, Object value) {
+		try {
+			var field = of.getDeclaredField(name);
+			field.setAccessible(true);
+			field.set(null, value);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private void shot(ClientGameTestContext context, String name, long after) {
+		this.settle(context, after);
+		context.takeScreenshot("new-" + name);
+	}
+
+	private void news(ClientGameTestContext context) {
+		this.close(context);
+		String rank = ClientSettings.pick("rank");
+		String pet = ClientSettings.pick("pet");
+		this.commands(context, "clear @a", "effect clear @a", "scoreboard objectives setdisplay sidebar", "time set 1000", "weather clear",
+			"execute at @a run fill ~-12 ~ ~-12 ~12 ~9 ~12 air", "execute at @a run fill ~-12 ~-1 ~-12 ~12 ~-1 ~12 grass_block");
+		// Alone in a world Tab only shows with something in it.
+		this.commands(context, "scoreboard objectives setdisplay list shore", "scoreboard players set @a shore 7");
+		for (String each : new String[] {"MEMBER", "BOOSTER", "OWNER"}) {
+			context.runOnClient(mc -> {
+				ClientSettings.pick("rank", each);
+				Modules.CAPE.set(true);
+				Modules.NAME_LOGO.set(true);
+			});
+			this.view(context, CameraType.THIRD_PERSON_BACK, 10F);
+			this.shot(context, "cape-" + each.toLowerCase(java.util.Locale.ROOT), 700);
+			context.getInput().holdKey(InputConstants.KEY_TAB);
+			this.shot(context, "tab-" + each.toLowerCase(java.util.Locale.ROOT), 500);
+			context.getInput().releaseKey(InputConstants.KEY_TAB);
+			context.waitTicks(3);
+		}
+		// The emote
+		this.view(context, CameraType.FIRST_PERSON, 5F);
+		context.runOnClient(mc -> {
+			Modules.TAKE_THE_L.set(true);
+			Modules.TAKE_THE_L.key = InputConstants.KEY_B;
+		});
+		context.getInput().pressKey(InputConstants.KEY_B);
+		context.waitTicks(2);
+		this.check(context.computeOnClient(mc -> mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT), "the emote did not turn the camera");
+		for (int i = 0; i < 4; i++) {
+			this.shot(context, "emote-" + i, 230);
+		}
+		this.commands(context, "item replace entity @a armor.chest with iron_chestplate", "item replace entity @a hotbar.0 with diamond_sword");
+		this.shot(context, "emote-armor", 300);
+		context.getInput().pressKey(InputConstants.KEY_B);
+		this.settle(context, 300);
+		this.check(context.computeOnClient(mc -> mc.options.getCameraType().isFirstPerson()), "the camera stayed after the emote");
+		context.runOnClient(mc -> ClientSettings.pick("rank", "BOOSTER"));
+		context.getInput().pressKey(InputConstants.KEY_B);
+		context.waitTicks(2);
+		this.check(context.computeOnClient(mc -> mc.options.getCameraType().isFirstPerson()), "a booster could do the emote of the owners");
+
+		// Items and fire
+		this.commands(context, "item replace entity @a hotbar.0 with diamond_sword", "item replace entity @a hotbar.1 with netherite_sword[enchantments={sharpness:5}]", "item replace entity @a weapon.offhand with totem_of_undying", "effect give @a fire_resistance 600 0 true");
+		context.runOnClient(mc -> {
+			mc.player.getInventory().setSelectedSlot(0);
+			Modules.BANANA_SWORD.set(true);
+			Modules.BANANA_TOTEM.set(true);
+		});
+		this.shot(context, "items", 900);
+		context.runOnClient(mc -> {
+			Modules.SWORD_LOOK.set(2);
+			Modules.TOTEM_LOOK.set(2);
+			mc.player.getInventory().setSelectedSlot(1);
+		});
+		this.shot(context, "items-purple", 900);
+		this.commands(context, "execute at @a run setblock ~ ~ ~ fire");
+		this.shot(context, "fire", 600);
+		context.runOnClient(mc -> Modules.LOW_FIRE.set(true));
+		this.shot(context, "fire-low", 300);
+		this.commands(context, "execute at @a run setblock ~ ~ ~ water", "clear @a");
+		this.settle(context, 300);
+		this.commands(context, "execute at @a run fill ~-3 ~ ~-3 ~3 ~2 ~3 air");
+		context.runOnClient(mc -> {
+			Modules.SWORD_LOOK.set(0);
+			Modules.TOTEM_LOOK.set(0);
+		});
+
+		// Everything in Visuals and PvP
+		context.runOnClient(mc -> {
+			ClientSettings.pick("rank", "OWNER");
+			for (Module module : Modules.ALL) {
+				if ((module.tab == Module.Tab.VISUALS || module.tab == Module.Tab.PVP && !(module instanceof Module.Hud)) && module != Modules.MOVIE_BARS && module != Modules.BANANA_BLUR && module != Modules.WEATHER) {
+					module.set(true);
+				}
+			}
+			Modules.JAKES_CAT.set(true);
+		});
+		this.view(context, CameraType.THIRD_PERSON_BACK, 15F);
+		context.getInput().holdKey(InputConstants.KEY_W);
+		this.settle(context, 900);
+		context.getInput().pressKey(InputConstants.KEY_SPACE);
+		this.shot(context, "visuals-back", 500);
+		context.getInput().releaseKey(InputConstants.KEY_W);
+		this.view(context, CameraType.THIRD_PERSON_FRONT, 5F);
+		this.shot(context, "visuals-front", 1500);
+		this.commands(context, "time set midnight", "execute at @a run summon item ~2 ~1 ~2 {Item:{id:\"nether_star\",count:1}}", "experience add @a 30 levels");
+		this.view(context, CameraType.FIRST_PERSON, 0F);
+		this.shot(context, "visuals-night", 2500);
+		this.commands(context, "time set 1000");
+		context.runOnClient(mc -> {
+			for (Module module : Modules.ALL) {
+				if (module.tab == Module.Tab.VISUALS || module.tab == Module.Tab.PVP) {
+					module.set(false);
+				}
+			}
+		});
+		this.view(context, CameraType.THIRD_PERSON_FRONT, 5F);
+		this.shot(context, "cat", 1500);
+
+		// Pets
+		for (String each : new String[] {"squid", "glow_squid"}) {
+			context.runOnClient(mc -> {
+				com.bananaos.client.Pets.pick(com.bananaos.client.Pets.find(each));
+				com.bananaos.client.Pets.size(1F);
+			});
+			this.shot(context, "pet-" + each, 2500);
+		}
+		context.runOnClient(mc -> {
+			com.bananaos.client.Pets.pick(com.bananaos.client.Pets.find("cow"));
+			com.bananaos.client.Pets.size(4F);
+		});
+		this.shot(context, "pet-big", 2500);
+		context.runOnClient(mc -> {
+			ClientSettings.pick("pet", pet);
+			Modules.JAKES_CAT.set(false);
+			// Every part of the UI at once
+			Modules.HUDS.forEach(hud -> hud.set(true));
+		});
+		this.view(context, CameraType.FIRST_PERSON, 5F);
+		this.commands(context, "item replace entity @a hotbar.0 with bow", "item replace entity @a inventory.3 with arrow 40", "item replace entity @a weapon.offhand with shield", "item replace entity @a armor.chest with iron_chestplate[damage=200]");
+		this.shot(context, "hud", 1500);
+		context.runOnClient(mc -> Modules.HUDS.forEach(hud -> hud.set(false)));
+
+		// The menu: its first time, then all pages
+		context.runOnClient(mc -> {
+			ClientSettings.pick("welcomed", "");
+			ClientSettings.pick("online", "no");
+			com.bananaos.client.Settings.WELCOME.set(3);
+			ClientSettings.windowW = 900;
+			ClientSettings.windowH = 590;
+			ClientSettings.windowX = 0;
+			ClientSettings.windowY = 0;
+			ClientSettings.tab = Module.Tab.UI;
+		});
+		context.setScreen(BananaClientScreen::new);
+		for (int i = 0; i < 12; i++) {
+			this.shot(context, "opening-" + (i < 10 ? "0" : "") + i, 200);
+		}
+		this.settle(context, 1500);
+		context.runOnClient(mc -> com.bananaos.client.Settings.WELCOME.set(0));
+		for (Module.Tab each : Module.Tab.values()) {
+			this.click(context, "client.tab." + each.name());
+			this.shot(context, "page-" + each.name().toLowerCase(java.util.Locale.ROOT), 700);
+		}
+		context.runOnClient(mc -> {
+			field(com.bananaos.client.Online.class, "state", com.bananaos.client.Online.State.ON);
+			field(com.bananaos.client.LiveChat.class, "joined", true);
+			field(com.bananaos.client.LiveChat.class, "count", 4);
+			field(com.bananaos.client.Online.class, "code", "ABCD2345");
+			field(com.bananaos.client.Online.class, "codeUntil", System.currentTimeMillis() + 500_000);
+			ClientSettings.pick("live_chat", "yes");
+			try {
+				var add = com.bananaos.client.LiveChat.class.getDeclaredMethod("add", com.bananaos.client.LiveChat.Message.class);
+				add.setAccessible(true);
+				String[][] said = {{"5wdi", "OWNER", "Welcome to the new Live Chat!"}, {"5wdi", "OWNER", "You can talk to everyone with Banana Client here, no matter where they play. This is a longer message so it has to be broken into some lines on the page."},
+					{"Jake", "STAFF", "hi all"}, {"Booster_1", "BOOSTER", "love the purple cape"}, {"Tester", "TESTER", "same"}, {"Player123", "MEMBER", "how do I get the gold one?"}, {"Jake", "STAFF", "that one is only for staff :)"}, {"Player123", "MEMBER", "ok"}};
+				for (int i = 0; i < said.length; i++) {
+					add.invoke(null, new com.bananaos.client.LiveChat.Message(i, java.util.UUID.nameUUIDFromBytes(said[i][0].getBytes()), said[i][0], com.bananaos.client.Rank.byName(said[i][1]), said[i][2], System.currentTimeMillis() - 60_000L * (said.length - i)));
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+		this.click(context, "client.tab.CHAT");
+		this.shot(context, "chat", 700);
+		this.click(context, "client.chat.7");
+		this.click(context, "client.chat.text");
+		context.getInput().typeChars("hello every");
+		this.shot(context, "chat-picked", 500);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(2);
+		this.click(context, "client.tab.FRIENDS");
+		this.shot(context, "friends", 700);
+		context.runOnClient(mc -> field(com.bananaos.client.Online.class, "state", com.bananaos.client.Online.State.OFF));
+
+		// Never off the screen, and any size
+		for (float[] place : new float[][] {{5000, 5000}, {-5000, -5000}}) {
+			this.close(context);
+			context.runOnClient(mc -> {
+				ClientSettings.windowX = place[0];
+				ClientSettings.windowY = place[1];
+			});
+			context.setScreen(BananaClientScreen::new);
+			this.shot(context, place[0] > 0 ? "corner-far" : "corner-near", 900);
+		}
+		this.close(context);
+		context.runOnClient(mc -> {
+			ClientSettings.windowX = 0;
+			ClientSettings.windowY = 0;
+			ClientSettings.windowW = 700;
+			ClientSettings.windowH = 480;
+			ClientSettings.tab = Module.Tab.VISUALS;
+		});
+		context.setScreen(BananaClientScreen::new);
+		this.shot(context, "small", 900);
+		this.close(context);
+		context.runOnClient(mc -> {
+			BananaClientScreen.resetWindow();
+			com.bananaos.client.Settings.WELCOME.reset();
+			ClientSettings.pick("live_chat", "");
+			ClientSettings.pick("online", "");
+			ClientSettings.pick("rank", rank);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
 	}
 
 	/** Runs them on the server together, so what they change arrives together. */

@@ -3,6 +3,7 @@ package com.bananaos.client;
 import com.bananaos.BananaOs;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.authlib.properties.Property;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -426,7 +427,32 @@ final class OnlineLink {
 		hello.addProperty("key", Base64.getEncoder().encodeToString(key.key().getEncoded()));
 		hello.addProperty("keySig", Base64.getEncoder().encodeToString(key.keySignature()));
 		hello.addProperty("sig", Base64.getEncoder().encodeToString(signed));
+		JsonObject profile = profile();
+		if (profile != null) {
+			hello.add("profile", profile);
+		}
 		this.write(hello.toString());
+	}
+
+	/**
+	 * Your name as Mojang signed it, which the game loaded for your skin. Everybody you play with gets the same from their
+	 * server. Our server can't ask Mojang itself, and friends need a name that is surely yours.
+	 */
+	@Nullable
+	private static JsonObject profile() {
+		try {
+			for (Property property : Minecraft.getInstance().getGameProfile().properties().get("textures")) {
+				if (property.signature() != null && property.value().length() <= 4096 && property.signature().length() <= 2048) {
+					JsonObject profile = new JsonObject();
+					profile.addProperty("value", property.value());
+					profile.addProperty("signature", property.signature());
+					return profile;
+				}
+			}
+		} catch (RuntimeException e) {
+			ClientSettings.LOGGER.debug("Banana Client: no signed name", e);
+		}
+		return null;
 	}
 
 	// --- hearing ---

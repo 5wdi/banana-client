@@ -9,23 +9,24 @@ import java.util.List;
 
 /** Everything that can be changed about the whole mod, in one place. */
 final class SettingsPage extends Page {
-	private static final List<Option> ELSEWHERE = List.of(Modules.LOGO_WHERE, Modules.TAB_MOTION, Modules.TAB_SPEED, Modules.CAT_MOVES);
+	private static final List<Option> ELSEWHERE = List.of(Modules.LOGO_WHERE, Modules.TAB_SIZE, Modules.TAB_MOTION, Modules.TAB_SPEED, Modules.CAT_MOVES);
 	private final Rows rows;
 
 	SettingsPage(BananaClientScreen screen) {
 		super(screen);
 		this.rows = new Rows(screen)
 			.heading("sparkle", "Look")
-			.options(Settings.THEME, Settings.ACCENT, Settings.FONT, Settings.SCALE, Settings.LIGHTS, Settings.BLUR)
+			.options(Settings.THEME, Settings.ACCENT, Settings.SCALE, Settings.WELCOME, Settings.LIGHTS, Settings.BLUR, Settings.FONT)
+			.button("client.settings.window", () -> "Size and place of this menu", () -> "Drag a corner to make it bigger or smaller", "Put it back", BananaClientScreen::resetWindow)
 			.heading("volume", "Sound")
 			.options(Settings.CLICKS, Settings.CLICK_SOUND, Settings.CLICK_VOLUME, Settings.MESSAGES)
 			.heading("people", "Other players")
 			.button("client.settings.online", () -> Online.connected() ? "You are online" : "You are offline",
 				() -> Online.connected() ? "You see others with the mod, and they see you" : "Go online to see the banana, cats and pets of others", "Change", OnlineAsk::open)
-			.options(Modules.LOGO_WHERE, Settings.OTHER_CATS, Settings.OTHER_PETS, Settings.NAMES)
+			.options(Settings.CHAT_SHOW, Modules.LOGO_WHERE, Settings.OTHER_CATS, Settings.OTHER_PETS, Settings.OTHER_CAPES, Settings.NAMES)
 			.heading("list", "Player list (Tab)")
 			.module(Modules.SMOOTH_TAB)
-			.options(Modules.TAB_MOTION, Modules.TAB_SPEED)
+			.options(Modules.TAB_SIZE, Modules.TAB_MOTION, Modules.TAB_SPEED)
 			.heading("cat", "Cats")
 			.options(Modules.CAT_MOVES)
 			.button("client.settings.all", () -> "Start over", () -> "Puts everything on this page back to how it was", "Reset", SettingsPage::reset);

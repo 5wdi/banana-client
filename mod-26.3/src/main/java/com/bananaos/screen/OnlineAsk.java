@@ -16,11 +16,12 @@ final class OnlineAsk {
 	private static final String INTRO = "Friends, giveaways and showing others your cosmetics need our own small server. Do you want to use it?";
 	private static final String[] SHARED = {
 		"Your Minecraft name and id, signed by your game so nobody can pretend to be you",
-		"What you wear: cat and where it sits, pet, their names and effects. Players around you with Banana Client can see it",
+		"What you wear: cat and where it sits, pet, cape, emote and effects. Players around you with Banana Client can see it",
 		"The ids of the players around you, to look up what they wear",
 		"Your friends list and the giveaways you join. Friends see when you are online",
+		"Only if you want: your role in our Discord, and what you write in Live Chat",
 	};
-	private static final String NEVER = "Your password or login, the server you play on, and your chat";
+	private static final String NEVER = "Your password or login, the server you play on, and your Minecraft chat";
 	private static final String NOTE = "Like every website, it also sees your internet address. You can change this or delete your data any time in the Friends tab. Discord Status has its own switch in Visuals and loads one small file from our website.";
 	private static final float LINE = 16;
 	private static final float BOTTOM = 62;

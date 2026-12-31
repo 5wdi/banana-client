@@ -36,7 +36,7 @@ public final class Effects {
 
 	/** You hit something. */
 	static void attacked(Entity target) {
-		if (broken || !Modules.KILL_EFFECTS.isOn()) {
+		if (broken || !Modules.KILL_EFFECTS.isOn() && !Modules.FIGHT_STATS.isOn()) {
 			return;
 		}
 		Entity whole = target instanceof EnderDragonPart part ? part.parentMob : target;
@@ -124,6 +124,9 @@ public final class Effects {
 	private static void beaten(LivingEntity victim, boolean yours) {
 		if (DIED.putIfAbsent(victim.getId(), Util.getMillis()) != null) {
 			return;
+		}
+		if (yours) {
+			Live.won();
 		}
 		DamageSource source = victim.getLastDamageSource();
 		if (source != null && source.getEntity() instanceof Player winner && winner != victim) {

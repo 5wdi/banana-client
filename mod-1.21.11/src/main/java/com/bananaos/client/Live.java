@@ -21,6 +21,19 @@ public final class Live {
 	static long joinedAt;
 	static double speed;
 	static int combo;
+	/** How far you went, in blocks. */
+	static double walked;
+	static int jumps;
+	/** How far you have fallen by now. */
+	static double falling;
+	private static double highest;
+	private static boolean onGround = true;
+	static double reach;
+	static long reachedAt;
+	static int wins;
+	static int deaths;
+	static int streak;
+	private static boolean dead;
 	private static long lastHit;
 	private static int lastTarget = -1;
 	private static int lastHurtTime;
@@ -45,6 +58,9 @@ public final class Live {
 				OtherCats.left();
 				Effects.left();
 				LyricsSky.left();
+				MyWeather.left();
+				Overlay.left();
+				Emotes.left();
 			}
 			playing = false;
 			// Or it would still be on in the next world, and that may be a server that forbids it.
@@ -60,9 +76,22 @@ public final class Live {
 			// Teleports and changing dimension aren't walking.
 			if (step < 10) {
 				speed += (step * 20 - speed) * 0.35;
+				walked += step;
 			}
 		}
 		lastPosition = now;
+		boolean ground = player.onGround();
+		if (onGround && !ground && player.getDeltaMovement().y > 0.2 && !player.isPassenger()) {
+			jumps++;
+		}
+		onGround = ground;
+		highest = ground || player.isInWater() || player.getAbilities().flying ? now.y : Math.max(highest, now.y);
+		falling = highest - now.y;
+		if (player.isDeadOrDying() && !dead) {
+			deaths++;
+			streak = 0;
+		}
+		dead = player.isDeadOrDying();
 		if (player.hurtTime > lastHurtTime || Util.getMillis() - lastHit > COMBO_TIME) {
 			combo = 0;
 		}
@@ -71,6 +100,10 @@ public final class Live {
 		Pets.tick();
 		Effects.tick();
 		FreeLook.tick();
+		MyWeather.tick(minecraft.level);
+		Overlay.tick(player);
+		HandView.tick(player);
+		Emotes.tick(player);
 		for (Module.Hud hud : Modules.HUDS) {
 			if (hud.isOn()) {
 				hud.tick();
@@ -84,6 +117,12 @@ public final class Live {
 
 	public static void attacked(Entity target) {
 		Effects.attacked(target);
+		Overlay.hit();
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null) {
+			reach = Math.sqrt(target.getBoundingBox().distanceToSqr(player.getEyePosition()));
+			reachedAt = Util.getMillis();
+		}
 		long now = Util.getMillis();
 		// A target can only be hurt twice a second, so faster clicks on the same one don't count.
 		if (!(target instanceof LivingEntity living) || living.isDeadOrDying() || target.getId() == lastTarget && now - lastHit < HURT_PAUSE) {
@@ -103,6 +142,12 @@ public final class Live {
 		return clicks.size();
 	}
 
+	/** Something you hit is gone. */
+	static void won() {
+		wins++;
+		streak++;
+	}
+
 	private static void joined() {
 		playing = true;
 		joinedAt = Util.getMillis();
@@ -110,6 +155,13 @@ public final class Live {
 		combo = 0;
 		lastTarget = -1;
 		lastPosition = null;
+		walked = 0;
+		jumps = 0;
+		wins = 0;
+		deaths = 0;
+		streak = 0;
+		reachedAt = 0;
+		dead = false;
 		LEFT.clear();
 		RIGHT.clear();
 	}

@@ -13,9 +13,8 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** The names of cats and pets: what they are called, and the small text next to them. */
+/** The small text next to cats and pets that says what they are called. */
 public final class NameTags {
-	public static final int LONGEST = 20;
 	private static final float SIZE = 0.017F;
 	private static final double SEEN = 24;
 	private static final int BACK = 0x50000000;
@@ -26,25 +25,8 @@ public final class NameTags {
 	private NameTags() {
 	}
 
-	/** The name you gave a cat or a pet, or empty. {@code what} is "cat" or "pet". */
-	public static String given(String what, String id) {
-		return id.isEmpty() ? "" : clean(ClientSettings.pick("name." + what + "." + id));
-	}
-
-	public static void give(String what, String id, String name) {
-		ClientSettings.pick("name." + what + "." + id, clean(name));
-	}
-
-	/** Names come from other players too, so only what fits on one short line is left. */
-	static String clean(String name) {
-		return Online.clean(name, LONGEST);
-	}
-
-	/** What to show for a cat: its own name, or what this kind of cat is called. */
-	static String cat(String id, String given) {
-		if (!given.isEmpty()) {
-			return given;
-		}
+	/** What a cat is called, by the id of its module. */
+	static String cat(String id) {
 		for (Module module : Modules.ALL) {
 			if (module.id.equals(id)) {
 				return module.name.getString();

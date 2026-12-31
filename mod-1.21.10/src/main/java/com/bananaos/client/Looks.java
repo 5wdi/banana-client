@@ -16,10 +16,12 @@ import org.jetbrains.annotations.Nullable;
  * @param spot x, y, z and the way it faces while the cat is on the ground, or null
  * @param petPlace where the pet is: empty while it follows, ARMS or GROUND
  * @param petSpot the same as spot, for a pet that was set down
- * @param catName the name its player gave the cat, or empty
- * @param petName the same for the pet
+ * @param cape MEMBER, BOOSTER or GOLD, or empty for none
+ * @param emote what they are doing right now, only for the owners
+ * @param emoteNumber goes up with every emote that starts
+ * @param rank what they are in our Discord. The server says so, nobody can send it themselves
  */
-public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String pet, float petSize, String petPlace, double @Nullable [] petSpot, String totem, String kill, String catName, String petName) {
+public record Looks(String cat, int lights, int twinkle, boolean ears, String place, double @Nullable [] spot, String pet, float petSize, String petPlace, double @Nullable [] petSpot, String totem, String kill, String cape, String emote, int emoteNumber, Rank rank) {
 	/** What you are wearing yourself, right now. */
 	public static Looks mine() {
 		String cat = "";
@@ -29,7 +31,7 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 		return new Looks(cat, Modules.CAT_LIGHTS.chosen(), Modules.CAT_TWINKLE.chosen(), Modules.CAT_EARS.isOn(), CatLife.placeName(), CatLife.shownSpot(),
 			ClientSettings.pick("pet"), Pets.size(), Pets.placeName(), Pets.shownSpot(),
 			Modules.TOTEM_POPS.isOn() ? Modules.TOTEM_EFFECT.shown().getString() : "", Modules.KILL_EFFECTS.isOn() ? Modules.KILL_EFFECT.shown().getString() : "",
-			NameTags.given("cat", cat), NameTags.given("pet", ClientSettings.pick("pet")));
+			Capes.mine(), Emotes.current(), Emotes.number(), Rank.yours());
 	}
 
 	/** What a player wears, or null when they don't use Banana Client or aren't online with it. */
@@ -65,8 +67,9 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 		spot(json, "petSpot", this.petSpot);
 		json.addProperty("totem", this.totem);
 		json.addProperty("kill", this.kill);
-		json.addProperty("catName", this.catName);
-		json.addProperty("petName", this.petName);
+		json.addProperty("cape", this.cape);
+		json.addProperty("emote", this.emote);
+		json.addProperty("emoteNumber", this.emoteNumber);
 		return json;
 	}
 
@@ -74,8 +77,7 @@ public record Looks(String cat, int lights, int twinkle, boolean ears, String pl
 	public static Looks fromJson(JsonObject json) {
 		return new Looks(text(json, "cat"), Math.max(0, Math.min(3, whole(json, "lights"))), Math.max(0, Math.min(2, whole(json, "twinkle"))), json.has("ears") && json.get("ears").getAsBoolean(), text(json, "place"), spot(json, "spot"),
 			text(json, "pet"), json.has("petSize") && Float.isFinite(json.get("petSize").getAsFloat()) ? json.get("petSize").getAsFloat() : 1F, text(json, "petPlace"), spot(json, "petSpot"), text(json, "totem"), text(json, "kill"),
-			// Seen by everyone around, so only plain text of a sensible length.
-			NameTags.clean(text(json, "catName")), NameTags.clean(text(json, "petName")));
+			text(json, "cape"), text(json, "emote"), whole(json, "emoteNumber"), Rank.byName(text(json, "rank")));
 	}
 
 	private static void spot(JsonObject json, String name, double @Nullable [] spot) {

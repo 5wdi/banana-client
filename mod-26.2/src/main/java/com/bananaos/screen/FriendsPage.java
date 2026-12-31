@@ -3,11 +3,14 @@ package com.bananaos.screen;
 import com.bananaos.Ui;
 import com.bananaos.client.ClientSettings;
 import com.bananaos.client.HudRenderer;
+import com.bananaos.client.NameLogo;
 import com.bananaos.client.Online;
+import com.bananaos.client.Rank;
 import com.bananaos.client.Toasts;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
@@ -22,6 +25,7 @@ final class FriendsPage extends Page {
 	private static final float HEADING = 24;
 	private static final float NOTHING = 130;
 	private static final float DELETE = 58;
+	private static final float LINK = 62;
 	private static final int[][] TILES = {{0xFFFFD23F, 0xFFFF9F1C}, {0xFFFFB37A, 0xFFF0795B}, {0xFF9AD9A0, 0xFF4FAE7B}, {0xFF9CCBFF, 0xFF5B8DEF}, {0xFFD9B5FF, 0xFF9B6DE0}, {0xFFFFB3CF, 0xFFE76A9B}};
 	static final long SURE_TIME = 3000;
 
@@ -64,7 +68,7 @@ final class FriendsPage extends Page {
 		List<Online.Friend> friends = Online.friends();
 		float content = 24 + SWITCH + GAP;
 		if (connected) {
-			content += FORM + GAP + section(requests.size()) + section(asked.size()) + (friends.isEmpty() ? NOTHING : section(friends.size())) + DELETE - GAP;
+			content += FORM + GAP + LINK + GAP + section(requests.size()) + section(asked.size()) + (friends.isEmpty() ? NOTHING : section(friends.size())) + DELETE - GAP;
 		} else {
 			content += STATE;
 		}
@@ -80,7 +84,10 @@ final class FriendsPage extends Page {
 			this.screen.drawField(this.name, "Name of a player", left, top, wide - buttonW - 8, c, now);
 			this.screen.pill("client.friends.add", Component.literal("Add friend"), left + wide, top, true, c, this::add);
 			top += FORM + GAP;
-			int order = 3;
+			this.fade(now, 3);
+			this.drawLink(left, top, wide, c);
+			top += LINK + GAP;
+			int order = 4;
 			top = this.drawSection("Friend requests", requests, 0, left, top, wide, y, h, order, c, now);
 			top = this.drawSection("Friends", friends, 1, left, top, wide, y, h, order + requests.size(), c, now);
 			if (friends.isEmpty()) {
@@ -98,6 +105,31 @@ final class FriendsPage extends Page {
 		this.screen.endScroll(x, y, w, h, c);
 	}
 
+	/** Links the Discord account, which is where the gold and purple bananas come from. */
+	private void drawLink(float x, float y, float w, BananaClientScreen.Colors c) {
+		String code = Online.code();
+		Rank rank = Rank.yours();
+		boolean linked = rank != Rank.NONE;
+		Ui.card(x, y, w, LINK, 12, c.card(), Ui.over(Ui.over(c.window(), c.line()), Ui.alpha(c.accent(), code.isEmpty() ? 0F : 0.6F)));
+		Ui.round(x + 12, y + 14, 34, 34, 11, c.tile());
+		Ui.photo(NameLogo.picture(rank), x + 20, y + 22, 18, 18, 0);
+		String button = code.isEmpty() ? linked ? "Link again" : "Link Discord" : "Copy";
+		float right = this.screen.pill("client.friends.link", Component.literal(button), x + w - 12, y + 13, code.isEmpty() && !linked, c, () -> {
+			if (Online.code().isEmpty()) {
+				Online.askCode();
+			} else {
+				Minecraft.getInstance().keyboardHandler.setClipboard("/link code:" + Online.code());
+				Toasts.show("chat", "Copied", "Paste it in our Discord and press Enter", Toasts.Sound.NONE);
+			}
+		});
+		float textW = right - x - 58 - 10;
+		String title = code.isEmpty() ? linked ? "Discord is linked: " + rank.title : "Link your Discord" : "Type /link " + code;
+		String text = code.isEmpty() ? linked ? "Your role decides your banana, cape and colors" : "Boosters and staff get their own banana, cape and colors"
+			: "In our Discord, in the next " + Online.codeMinutes() + " minutes";
+		Ui.text(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, Component.literal(title), textW), x + 58, y + LINK / 2 - 9, c.text());
+		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, Component.literal(text), textW), x + 58, y + LINK / 2 + 11, c.muted());
+	}
+
 	private void drawDelete(float x, float y, float w, BananaClientScreen.Colors c) {
 		boolean asking = Util.getMillis() < this.deleteUntil;
 		String name = Online.deleting() ? "Deleting..." : asking ? "Click again to delete" : "Delete my online data";
@@ -109,7 +141,7 @@ final class FriendsPage extends Page {
 				this.deleteUntil = Util.getMillis() + SURE_TIME;
 			}
 		});
-		Component text = Component.literal(asking ? "Friends, requests and giveaways, for good" : "Also turns online off");
+		Component text = Component.literal(asking ? "Friends, messages and giveaways, for good" : "Also turns online off. For your role, type /unlink in Discord");
 		Ui.text(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, text, start - x - 16), x + 4, y + 30, c.muted());
 	}
 

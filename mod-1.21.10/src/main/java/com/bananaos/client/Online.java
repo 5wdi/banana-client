@@ -73,6 +73,10 @@ public final class Online {
 	private static State state = State.OFF;
 	private static String why = "";
 	private static boolean admin;
+	private static boolean staff;
+	/** What to type in Discord to link the account, and until when that works. */
+	private static String code = "";
+	private static long codeUntil;
 	private static boolean discordKnown;
 
 	private static List<Friend> friends = List.of();
@@ -157,6 +161,26 @@ public final class Online {
 	/** Whether you may start giveaways. The server checks it again. */
 	public static boolean admin() {
 		return admin;
+	}
+
+	/** Whether you may look after the live chat. The server checks it again. */
+	public static boolean staff() {
+		return staff;
+	}
+
+	/** Asks for a code that links this account with Discord. */
+	public static void askCode() {
+		send(message("link.code"));
+	}
+
+	/** The code to type in Discord, or empty when there is none right now. */
+	public static String code() {
+		return System.currentTimeMillis() < codeUntil ? code : "";
+	}
+
+	/** Minutes the code still works. */
+	public static int codeMinutes() {
+		return (int) Math.max(1, (codeUntil - System.currentTimeMillis() + 59_999) / 60_000);
 	}
 
 	/** Those who are online come first. */
@@ -254,7 +278,7 @@ public final class Online {
 
 	// --- sending ---
 
-	private static JsonObject message(String type) {
+	static JsonObject message(String type) {
 		JsonObject message = new JsonObject();
 		message.addProperty("t", type);
 		return message;
@@ -272,7 +296,7 @@ public final class Online {
 		send(message);
 	}
 
-	private static void send(JsonObject message) {
+	static void send(JsonObject message) {
 		if (link != null && state == State.ON) {
 			link.send(message);
 		}
@@ -330,6 +354,9 @@ public final class Online {
 
 	private static void forget() {
 		admin = false;
+		staff = false;
+		codeUntil = 0;
+		LiveChat.left();
 		friends = List.of();
 		requests = List.of();
 		asked = List.of();
@@ -436,7 +463,20 @@ public final class Online {
 		}
 		try {
 			switch (type) {
-				case "welcome" -> admin = message.has("admin") && message.get("admin").getAsBoolean();
+				case "welcome" -> {
+					heardRank(message);
+					LiveChat.join();
+				}
+				case "rank" -> heardRank(message);
+				case "linked" -> Toasts.show("star", "Discord is linked", "You are: " + Rank.byName(message.get("rank").getAsString()).title, Toasts.Sound.BIG);
+				case "link.code" -> {
+					String fresh = message.get("code").getAsString();
+					if (fresh.matches("[A-Z0-9]{4,12}")) {
+						code = fresh;
+						codeUntil = System.currentTimeMillis() + Math.max(0, Math.min(3600, message.get("seconds").getAsInt())) * 1000L;
+					}
+				}
+				case "chat", "chat.log", "chat.count", "chat.gone", "chat.muted", "chat.no" -> LiveChat.hear(type, message);
 				case "looks" -> {
 					UUID player = uuid(message);
 					// Only players we asked about.
@@ -466,19 +506,44 @@ public final class Online {
 		}
 	}
 
+	/** What you are in our Discord. A server from before 2.2.1 doesn't say anything about it. */
+	private static void heardRank(JsonObject message) {
+		admin = flag(message, "admin");
+		staff = flag(message, "staff");
+		if (message.has("rank")) {
+			String rank = Rank.byName(message.get("rank").getAsString()).name();
+			if (!ClientSettings.pick("rank").equals(rank)) {
+				ClientSettings.pick("rank", rank);
+			}
+		}
+	}
+
 	private static void heardFriends(JsonObject message) {
 		friends = sorted(list(message, "friends", MOST_FRIENDS, Online::friend));
 		requests = List.copyOf(list(message, "incoming", MOST_FRIENDS, Online::friend));
 		asked = List.copyOf(list(message, "outgoing", MOST_FRIENDS, Online::friend));
+
+		// Kept in the settings, so it also works for whoever said yes while you were away.
+		List<String> waited = List.of(ClientSettings.pick("asked").split(","));
+		for (Friend friend : friends) {
+			if (waited.contains(friend.uuid.toString())) {
+				Toasts.show("people", friend.name + " is your friend now", friend.online ? "They said yes and are online" : "They said yes to you", Toasts.Sound.BIG);
+				SEEN_FRIENDS.put(friend.uuid, Util.getMillis());
+			}
+		}
+		String waiting = String.join(",", asked.stream().map(friend -> friend.uuid.toString()).toList());
+		if (!waiting.equals(ClientSettings.pick("asked"))) {
+			ClientSettings.pick("asked", waiting);
+		}
 
 		List<Friend> fresh = requests.stream().filter(friend -> !SEEN_REQUESTS.contains(friend.uuid)).toList();
 		// So a request that is taken back and sent again shows up again.
 		SEEN_REQUESTS.clear();
 		requests.forEach(friend -> SEEN_REQUESTS.add(friend.uuid));
 		if (fresh.size() == 1) {
-			Toasts.show("people", "Friend request", fresh.getFirst().name + " wants to be your friend", Toasts.Sound.SOFT);
+			Toasts.show("people", "Friend request", fresh.getFirst().name + " wants to be your friend. Say yes in the Friends tab", Toasts.Sound.BIG);
 		} else if (fresh.size() > 1) {
-			Toasts.show("people", "Friend requests", fresh.size() + " players want to be your friend", Toasts.Sound.SOFT);
+			Toasts.show("people", "Friend requests", fresh.size() + " players want to be your friend. Look in the Friends tab", Toasts.Sound.BIG);
 		}
 		if (!greeted) {
 			greeted = true;

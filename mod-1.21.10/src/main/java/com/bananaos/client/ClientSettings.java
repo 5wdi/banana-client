@@ -37,6 +37,9 @@ public final class ClientSettings {
 	public static boolean snap = true;
 	public static float windowX;
 	public static float windowY;
+	/** How big the menu was made. */
+	public static float windowW = 900;
+	public static float windowH = 590;
 	public static Module.Tab tab = Module.Tab.UI;
 	/** The key that picks up the cat. */
 	public static int catKey = InputConstants.KEY_U;
@@ -169,6 +172,10 @@ public final class ClientSettings {
 		light = json.get("light").getAsBoolean();
 		windowX = json.get("windowX").getAsFloat();
 		windowY = json.get("windowY").getAsFloat();
+		if (json.has("windowW") && json.has("windowH")) {
+			windowW = json.get("windowW").getAsFloat();
+			windowH = json.get("windowH").getAsFloat();
+		}
 		String saved = json.get("tab").getAsString();
 		for (Module.Tab each : Module.Tab.values()) {
 			if (each.name().equals(saved)) {
@@ -217,6 +224,8 @@ public final class ClientSettings {
 		json.addProperty("light", light);
 		json.addProperty("windowX", windowX);
 		json.addProperty("windowY", windowY);
+		json.addProperty("windowW", windowW);
+		json.addProperty("windowH", windowH);
 		json.addProperty("tab", tab.name());
 		json.addProperty("snap", snap);
 		// By name, as the numbers of the keys are different in newer versions of the game.

@@ -27,6 +27,7 @@ import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.animal.sniffer.Sniffer;
+import net.minecraft.world.entity.animal.squid.Squid;
 import net.minecraft.world.entity.monster.breeze.Breeze;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
@@ -327,7 +328,7 @@ public final class PetLife {
 	/** The room it takes up where it is now, for looking at it. */
 	AABB looks() {
 		float scale = this.scale(1F);
-		double half = Mth.clamp(this.kind.wide * scale * 0.4F, 0.2F, 0.7F);
+		double half = Mth.clamp(this.kind.wide * scale * 0.4F, 0.2F, 2F);
 		Vec3 at = this.mob.position();
 		return new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + Math.max(0.3F, this.kind.tall * scale), at.z + half);
 	}
@@ -410,7 +411,7 @@ public final class PetLife {
 		}
 
 		double far = Math.hypot(owner.getX() - mob.getX(), owner.getZ() - mob.getZ());
-		if (this.away || far > TOO_FAR || Math.abs(owner.getY() - mob.getY()) > TOO_HIGH || this.stuck > 50 && far > 3 || this.apart > 60) {
+		if (this.away || far > TOO_FAR + this.room() || Math.abs(owner.getY() - mob.getY()) > TOO_HIGH || this.stuck > 50 && far > 3 + this.room() || this.apart > 60) {
 			this.come(owner);
 			if (this.away) {
 				return;
@@ -449,6 +450,11 @@ public final class PetLife {
 		return this.kind.limit() * Mth.lerp(partial, this.sizeOld, this.size);
 	}
 
+	/** How much further away than a small one it stays, so it never stands inside its owner. */
+	private double room() {
+		return Math.max(0, this.kind.wide * this.scale(1F) * 0.55 - 0.45);
+	}
+
 	/** The room it needs. A bit less than it looks like, so it fits through doors. */
 	private AABB box(double x, double y, double z) {
 		float scale = this.scale(1F);
@@ -471,10 +477,11 @@ public final class PetLife {
 		}
 		boolean flies = this.kind.moves == Pets.Moves.FLY;
 		float yaw = owner.getYRot() * Mth.DEG_TO_RAD;
+		double wider = 1 + this.room() / 1.4;
 		for (double[] place : PLACES) {
-			double right = place[0] * this.side;
-			double x = owner.getX() - Mth.cos(yaw) * right + Mth.sin(yaw) * place[1];
-			double z = owner.getZ() - Mth.sin(yaw) * right - Mth.cos(yaw) * place[1];
+			double right = place[0] * this.side * wider;
+			double x = owner.getX() - Mth.cos(yaw) * right + Mth.sin(yaw) * place[1] * wider;
+			double z = owner.getZ() - Mth.sin(yaw) * right - Mth.cos(yaw) * place[1] * wider;
 			for (int up = 0; up < 2; up++) {
 				double y = owner.getY() + (flies ? 1.2 : 0.01) + up;
 				AABB box = this.box(x, y, z);
@@ -518,13 +525,13 @@ public final class PetLife {
 
 	/** Now and then it goes somewhere else near its owner, mostly where they can see it. */
 	private void strolls(Player owner) {
-		if (this.stroll != null && owner.distanceToSqr(this.stroll) > 3.5 * 3.5) {
+		if (this.stroll != null && owner.distanceToSqr(this.stroll) > Mth.square(3.5 + this.room())) {
 			this.stroll = null;
 		}
 		if (--this.nextStroll <= 0) {
 			this.nextStroll = 120 + RANDOM.nextInt(200);
 			double angle = (owner.getYRot() + (RANDOM.nextFloat() - 0.5F) * 150F) * Mth.DEG_TO_RAD;
-			double away = 1.7 + RANDOM.nextFloat();
+			double away = 1.7 + this.room() + RANDOM.nextFloat();
 			this.stroll = owner.position().add(-Math.sin(angle) * away, 0, Math.cos(angle) * away);
 			this.going = true;
 		}
@@ -540,16 +547,16 @@ public final class PetLife {
 	private void walk(Player owner, double far) {
 		LivingEntity mob = this.mob;
 		this.strolls(owner);
-		Vec3 goal = this.stroll != null ? this.stroll : this.beside(owner, 1.4, -0.5);
+		Vec3 goal = this.stroll != null ? this.stroll : this.beside(owner, 1.4 + this.room(), -0.5);
 		double x = goal.x - mob.getX();
 		double z = goal.z - mob.getZ();
 		double left = Math.hypot(x, z);
 		if (this.going) {
-			if (left < 0.4 || this.stuck > 12 && far < 3) {
+			if (left < 0.4 || this.stuck > 12 && far < 3 + this.room()) {
 				this.going = false;
 				this.nextStroll = Math.max(this.nextStroll, 60);
 			}
-		} else if (far > 3 || far < 0.7) {
+		} else if (far > 3 + this.room() || far < 0.7 + this.room() * 0.7) {
 			this.going = true;
 			this.stroll = null;
 		}
@@ -634,9 +641,10 @@ public final class PetLife {
 			// It doesn't stay in front of you for long.
 			this.stroll = null;
 		}
-		Vec3 goal = this.stroll != null ? this.stroll : this.beside(owner, 1.1, 0.25);
+		Vec3 goal = this.stroll != null ? this.stroll : this.beside(owner, 1.1 + this.room(), 0.25);
 		double x = goal.x - mob.getX();
-		double y = goal.y + owner.getBbHeight() * 0.7 + 0.12 * Math.sin(mob.tickCount / 9.0) - mob.getY();
+		// The bigger it is, the lower are its feet, so its middle stays where you can see it.
+		double y = goal.y + Math.max(0.35, owner.getBbHeight() * 0.7 - Math.max(0F, this.kind.tall * this.scale(1F) - 0.9F) * 0.4) + 0.12 * Math.sin(mob.tickCount / 9.0) - mob.getY();
 		double z = goal.z - mob.getZ();
 		double left = Math.sqrt(x * x + y * y + z * z);
 		this.going = left > 1.5;
@@ -702,6 +710,18 @@ public final class PetLife {
 		switch (mob) {
 			case Bat bat -> bat.flyAnimationState.startIfStopped(tick);
 			case Breeze breeze -> breeze.idle.startIfStopped(tick);
+			case Squid squid -> {
+				// Pushes itself along, and leans into it.
+				squid.oldTentacleAngle = squid.tentacleAngle;
+				squid.oldTentacleMovement = squid.tentacleMovement;
+				squid.tentacleMovement += moves ? 0.22F : 0.1F;
+				float push = 0.5F - 0.5F * Mth.cos(squid.tentacleMovement);
+				squid.tentacleAngle = 0.1F + (moves ? 0.5F : 0.3F) * push * push;
+				squid.xBodyRotO = squid.xBodyRot;
+				squid.xBodyRot += ((moves ? -48F : 0F) - squid.xBodyRot) * 0.08F;
+				squid.zBodyRotO = squid.zBodyRot;
+				squid.zBodyRot = 0F;
+			}
 			case Camel camel -> {
 				if (tick % 130 == 1) {
 					camel.idleAnimationState.start(tick);
@@ -811,6 +831,7 @@ public final class PetLife {
 		}
 		own.translate(0F, this.bounce(partial), 0F);
 		own.scale(scale, scale, scale);
+		own.translate(0F, this.kind.hangs(), 0F);
 		EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
 		dispatcher.submit(state, view, 0, 0, 0, own, collector);
 	}
@@ -844,6 +865,7 @@ public final class PetLife {
 		}
 		// Mobs stand the right way up, and players' models upside down.
 		own.scale(-scale, -scale, scale);
+		own.translate(0F, this.kind.hangs(), 0F);
 		Minecraft.getInstance().getEntityRenderDispatcher().submit(state, view, 0, 0, 0, own, collector);
 	}
 }

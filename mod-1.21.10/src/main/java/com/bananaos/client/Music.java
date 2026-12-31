@@ -22,8 +22,22 @@ public final class Music {
 	public static final Option LETTERS = Option.choice("lyrics_letters", "Letters", 1, "As written", "ALL CAPS");
 	public static final Option STYLE = Option.choice("lyrics_style", "Style", 1, "Straight", "Slanted");
 	public static final Option DEPTH = Option.choice("lyrics_depth", "3D", 2, "Flat", "Thin", "Thick");
-	public static final Option COLOR = Option.choice("lyrics_color", "Color", 0, "White", "Purple", "Banana", "Cover", "Rainbow");
+	public static final Option COLOR = Option.choice("lyrics_color", "Color", 0, "White", "Purple", "Banana", "Cover", "Rainbow", "Pink", "Blue", "Green", "Red", "Menu color");
 	public static final Option STAY = Option.choice("lyrics_stay", "Words stay", 1, "Short", "Normal", "Long");
+
+	public static final Option SHOWS = Option.choice("lyrics_shows", "Words at a time", 0, "One", "Two", "Three", "Whole line");
+	public static final Option COMES = Option.choice("lyrics_comes", "How they come", 0, "Pop", "Fade", "Fly in", "Spin", "Drop", "Write");
+	public static final Option GOES = Option.choice("lyrics_goes", "How they go", 0, "Drift up", "Shrink", "Fall", "Fly away", "Spin away");
+	public static final Option MOVES = Option.choice("lyrics_moves", "While they stay", 0, "Still", "Float", "Swing", "Beat");
+	public static final Option HIGH = Option.number("lyrics_high", "How high in the sky", -20, 60, 5, 15, "\u00b0");
+	public static final Option SPREAD = Option.number("lyrics_spread", "How spread out", 0, 200, 10, 100, "%");
+	public static final Option TILT = Option.number("lyrics_tilt", "How crooked", 0, 200, 10, 100, "%");
+	public static final Option CLEAR = Option.number("lyrics_clear", "How strong the color is", 20, 100, 5, 100, "%");
+	public static final Option OUTLINE = Option.choice("lyrics_outline", "Outline", 0, "Off", "Dark", "White", "Menu color");
+	public static final Option DEEP = Option.choice("lyrics_deep", "Color of the 3D sides", 0, "Dark", "Same color", "Black", "Menu color");
+	public static final Option CHANGE = Option.choice("lyrics_change", "The rainbow changes", 0, "Every word", "Every line", "All the time");
+	public static final Option WALLS = Option.choice("lyrics_walls", "See them through walls", 0, "Off", "On");
+	public static final Option FOLLOW = Option.choice("lyrics_follow", "When you walk", 0, "They stay there", "They come along");
 
 	static final int PURPLE = 0xFF8A5CF6;
 	private static final ResourceLocation COVER = BananaOs.id("song_cover");
@@ -32,7 +46,7 @@ public final class Music {
 	private static boolean broken;
 
 	static {
-		LYRICS.options.addAll(List.of(FROM, LATER, COPIES, SIZE, FAR, LETTERS, STYLE, DEPTH, COLOR, STAY));
+		LYRICS.options.addAll(List.of(FROM, LATER, COPIES, SIZE, FAR, LETTERS, STYLE, DEPTH, COLOR, STAY, SHOWS, COMES, GOES, MOVES, HIGH, SPREAD, TILT, CLEAR, OUTLINE, DEEP, CHANGE, WALLS, FOLLOW));
 	}
 
 	private Music() {
@@ -98,6 +112,11 @@ public final class Music {
 			case 1 -> 0xFFB79BFF;
 			case 2 -> HudRenderer.YELLOW;
 			case 3 -> com.bananaos.Ui.mix(coverColor(), 0xFFFFFFFF, 0.3F);
+			case 5 -> 0xFFFF9CD0;
+			case 6 -> 0xFF8CC8FF;
+			case 7 -> 0xFF9CF0A8;
+			case 8 -> 0xFFFF7A70;
+			case 9 -> HudRenderer.YELLOW;
 			case 4 -> 0xFF000000 | net.minecraft.util.Mth.hsvToRgb(count * 0.13F % 1F, 0.5F, 1F);
 			default -> 0xFFFFFFFF;
 		};

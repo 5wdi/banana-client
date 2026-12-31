@@ -6,7 +6,6 @@ import com.bananaos.client.ClientSettings;
 import com.bananaos.client.Compat;
 import com.bananaos.client.HudRenderer;
 import com.bananaos.client.Modules;
-import com.bananaos.client.NameTags;
 import com.bananaos.client.Online;
 import com.bananaos.client.PetLife;
 import com.bananaos.client.Pets;
@@ -69,9 +68,6 @@ final class PetsPage extends Page {
 	private Component helpPet = Component.empty();
 	private Component help = Component.empty();
 	private int helpFor = -1;
-	private final Field petName = new Field("client.pets.name", NameTags.LONGEST);
-	private String named = "";
-
 	PetsPage(BananaClientScreen screen) {
 		super(screen);
 	}
@@ -88,7 +84,7 @@ final class PetsPage extends Page {
 		float gridW = wide ? w - sideW - 12 : w;
 		float gridH = wide ? h : h - bar;
 		// The game can't fade mobs or let them grow along with the window, so they wait until it is open.
-		boolean ready = Minecraft.getInstance().level != null && this.screen.opacity > 0.98F && now - this.openedAt > 260;
+		boolean ready = Minecraft.getInstance().level != null && this.screen.opacity > 0.98F && now - this.openedAt > 340;
 		PetPictures.Sheet sheet = ready ? new PetPictures.Sheet(x, gridY, w, gridH) : null;
 
 		this.drawGrid(gridX, gridY, gridW, gridH, c, now, sheet);
@@ -131,12 +127,6 @@ final class PetsPage extends Page {
 
 	private Component name(Pets.Kind kind) {
 		return this.names.computeIfAbsent(kind, each -> Component.literal(each.name));
-	}
-
-	/** The name it was given, or what it is. */
-	private static Component named(Pets.Kind kind, Component otherwise) {
-		String given = NameTags.given("pet", kind.id);
-		return given.isEmpty() ? otherwise : Component.literal(given);
 	}
 
 	@Nullable
@@ -204,8 +194,7 @@ final class PetsPage extends Page {
 	private void drawSide(float x, float y, float w, float h, BananaClientScreen.Colors c, long now, float appeared, PetPictures.@Nullable Sheet sheet) {
 		Ui.card(x, y, w, h, 12, c.card(), c.line());
 		Pets.Kind picked = Pets.picked();
-		boolean names = picked != null && h > 330;
-		float controls = 50 + 36 + 16 + (names ? 54 : 0);
+		float controls = 50 + 36 + 16;
 		// Without room for two more lines they take the place of the one about others.
 		float lines = h > 270 ? 32 : 0;
 		float pictureH = h - controls - 48 - lines;
@@ -215,23 +204,20 @@ final class PetsPage extends Page {
 		if (shown != null && shown.mob != null && appeared > 0.6F) {
 			float partial = shown.move(now);
 			// As big as it will be compared to the most there is.
-			float size = 0.45F + 0.55F * this.screen.slide("client.pets.preview", Pets.size());
+			float size = 0.45F + 0.55F * this.screen.slide("client.pets.preview", share(Pets.size()));
 			float round = (float) Math.sin(now / 1700.0);
 			sheet.add(picked, shown.mob, partial, x + w / 2, y + 10 + pictureH, (w - 24) * size, (pictureH - 14) * size, 28F * round, 12F * round, 3F);
 		} else if (picked == null) {
 			Ui.symbol("paw", x + w / 2 - 20, y + pictureH / 2 - 12, 40, Ui.fade(c.muted(), 0.5F));
 		}
 		float textY = y + pictureH + 24;
-		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, picked == null ? NONE : named(picked, this.name(picked)), w - 20), x + w / 2, textY, c.text());
+		Ui.centered(Ui.Type.STRONG, Ui.fit(Ui.Type.STRONG, picked == null ? NONE : this.name(picked), w - 20), x + w / 2, textY, c.text());
 		Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, lines == 0 && picked != null ? this.helpKeys : Online.connected() ? ALL : YOU, w - 16), x + w / 2, textY + 17, c.muted());
 		if (lines > 0) {
 			Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, this.helpKeys, w - 16), x + w / 2, textY + 34, c.muted());
 			Ui.centered(Ui.Type.CAPTION, Ui.fit(Ui.Type.CAPTION, this.helpPet, w - 16), x + w / 2, textY + 49, c.muted());
 		}
-		if (names) {
-			this.named = this.screen.nameField(this.petName, "pet", picked.id, this.named, "Give it a name", x + 14, y + h - controls + 8, w - 28, c, now);
-		}
-		this.drawSize(x + 14, y + h - controls + (names ? 54 : 0), w - 28, c);
+		this.drawSize(x + 14, y + h - controls, w - 28, c);
 		this.drawOff(x + 14, y + h - 14 - 34, w - 28, 34, picked == null, c);
 	}
 
@@ -250,18 +236,25 @@ final class PetsPage extends Page {
 		Ui.centered(Ui.Type.STRONG, OFF, x + w / 2, y + h / 2, Ui.over(c.text(), Ui.alpha(c.accent(), lit)));
 	}
 
-	/** The slider; all the way to the right is half as big as a player. */
+	/** How far along the slider a size is. Small ones get more of it, as they are more different from each other. */
+	private static float share(float size) {
+		return (float) Math.sqrt(Math.max(0F, (size - Pets.SMALLEST) / (Pets.BIGGEST - Pets.SMALLEST)));
+	}
+
+	/** The slider; all the way to the right is twice as big as a player. */
 	private void drawSize(float x, float y, float w, BananaClientScreen.Colors c) {
-		float smallest = Pets.SMALLEST;
 		Ui.text(Ui.Type.STRONG, SIZE, x, y + 11, c.text());
-		Ui.right(Ui.Type.STRONG, Component.literal(Math.round(Pets.size() * 100) + "%"), x + w, y + 11, c.accent());
+		Ui.right(Ui.Type.STRONG, Component.literal(Math.round(Pets.size() * 50) + "% of you"), x + w, y + 11, c.accent());
 		float from = x + 8;
 		float wide = w - 16;
 		float middle = y + 32;
 		String id = "client.pets.size";
-		this.screen.draggable(id, x, middle - 12, w, 24, (mouseX, mouseY) -> Pets.size(smallest + (1F - smallest) * Math.max(0F, Math.min(1F, (mouseX - from) / wide))));
+		this.screen.draggable(id, x, middle - 12, w, 24, (mouseX, mouseY) -> {
+			float at = Math.max(0F, Math.min(1F, (mouseX - from) / wide));
+			Pets.size(Pets.SMALLEST + (Pets.BIGGEST - Pets.SMALLEST) * at * at);
+		});
 		float glow = this.screen.slide("knob." + id, this.screen.isHovered(id) ? 1F : 0F);
-		float share = this.screen.slide("share." + id, (Pets.size() - smallest) / (1F - smallest));
+		float share = this.screen.slide("share." + id, share(Pets.size()));
 		Ui.round(from, middle - 2.5F, wide, 5, 2.5F, ClientSettings.light ? 0xFFDDD3B4 : 0xFF3A3A40);
 		if (wide * share >= 5) {
 			Ui.gradient(from, middle - 2.5F, wide * share, 5, 2.5F, HudRenderer.YELLOW, HudRenderer.ORANGE);

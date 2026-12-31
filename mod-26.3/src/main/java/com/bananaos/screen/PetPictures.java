@@ -107,6 +107,7 @@ public final class PetPictures extends PictureInPictureRenderer<PetPictures.Pict
 			own.scale(mob.scale, mob.scale, mob.scale);
 			// Models stand upside down in the interface.
 			own.mulPose(new Matrix4f().rotate(new Quaternionf().rotateZ((float) Math.PI).rotateX(-mob.tilt)));
+			own.translate(0F, mob.kind.hangs(), 0F);
 			try {
 				minecraft.getEntityRenderDispatcher().submit(mob.state, view, 0, 0, 0, own, collector);
 			} catch (RuntimeException e) {

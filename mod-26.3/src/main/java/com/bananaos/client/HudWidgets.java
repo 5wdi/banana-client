@@ -38,12 +38,12 @@ final class HudWidgets {
 		return Minecraft.getInstance().player;
 	}
 
-	private static void chip(float x, float y, float w, float h) {
+	static void chip(float x, float y, float w, float h) {
 		Ui.glow(x, y + 2, w, h, 9, 9, 0x48000000);
 		Ui.card(x, y, w, h, 9, 0xB4111114, 0x24FFFFFF);
 	}
 
-	private static void bar(float x, float y, float w, float amount, int from, int to) {
+	static void bar(float x, float y, float w, float amount, int from, int to) {
 		Ui.round(x, y, w, 4, 2, TRACK);
 		float filled = w * Math.max(0, Math.min(1, amount));
 		if (filled >= 4) {
@@ -63,11 +63,15 @@ final class HudWidgets {
 	}
 
 	/** A symbol and a value. */
-	private abstract static class Line extends Hud {
+	abstract static class Line extends Hud {
 		protected final Label value = new Label("-");
 
 		Line(String id, String symbol, String name, String description) {
 			super(id, symbol, name, description);
+		}
+
+		Line(Tab tab, String id, String symbol, String name, String description) {
+			super(tab, id, symbol, name, description);
 		}
 
 		/** Space for something extra at the end. */

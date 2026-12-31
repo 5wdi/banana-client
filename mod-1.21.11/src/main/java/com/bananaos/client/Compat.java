@@ -22,6 +22,25 @@ public final class Compat {
 	private Compat() {
 	}
 
+	/** What the land somewhere is called. */
+	public record Biome(String id, Component name) {
+	}
+
+	static Biome biome(net.minecraft.world.level.Level level, BlockPos pos) {
+		return level.getBiome(pos).unwrapKey().map(key -> new Biome(key.identifier().toString(), Component.translatable(key.identifier().toLanguageKey("biome")))).orElseGet(() -> new Biome("", Component.literal("Unknown")));
+	}
+
+	/** Takes away what a player who is about to be drawn holds. */
+	static void emptyHands(AvatarRenderState state) {
+		state.rightHandItemState.clear();
+		state.leftHandItemState.clear();
+	}
+
+	/** The time since the world began, in ticks, with nights that were slept through. */
+	static long dayTime(ClientLevel level) {
+		return level.getDayTime();
+	}
+
 	@Nullable
 	public static Screen screen() {
 		return Minecraft.getInstance().screen;
@@ -44,6 +63,13 @@ public final class Compat {
 	public static void hint(Component text) {
 		if (Minecraft.getInstance().player != null) {
 			Minecraft.getInstance().player.displayClientMessage(text, true);
+		}
+	}
+
+	/** A line in the game's chat that only you see. */
+	static void chat(Component text) {
+		if (Minecraft.getInstance().player != null) {
+			Minecraft.getInstance().player.displayClientMessage(text, false);
 		}
 	}
 

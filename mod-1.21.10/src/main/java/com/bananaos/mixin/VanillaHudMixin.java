@@ -1,6 +1,7 @@
 package com.bananaos.mixin;
 
 import com.bananaos.client.Modules;
+import com.bananaos.client.Overlay;
 import com.bananaos.client.VanillaHud;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -22,6 +23,14 @@ abstract class VanillaHudMixin {
 	private void bananaos$hotbar(GuiGraphics graphics, DeltaTracker delta, Operation<Void> original) {
 		if (!Modules.BANANA_HOTBAR.replaces()) {
 			VanillaHud.HOTBAR.draw(graphics.pose(), () -> original.call(graphics, delta));
+		}
+	}
+
+	/** Your own crosshair takes its place. */
+	@WrapMethod(method = "renderCrosshair")
+	private void bananaos$crosshair(GuiGraphics graphics, DeltaTracker delta, Operation<Void> original) {
+		if (!Overlay.crosshair()) {
+			original.call(graphics, delta);
 		}
 	}
 

@@ -37,10 +37,12 @@ import org.jetbrains.annotations.Nullable;
  * world, so nothing can hit, target or count them, and the server doesn't know about them.
  */
 public final class Pets {
-	/** Half as high as a player, which is the most a pet may be. */
+	/** Half as high as a player. A size of 1 is as big as this allows. */
 	private static final float HIGHEST = 0.9F;
 	private static final float WIDEST = 1.2F;
 	public static final float SMALLEST = 0.2F;
+	/** Twice as high as a player. */
+	public static final float BIGGEST = 4F;
 	/** Pets further away than this aren't drawn, and those of players a bit further away don't exist. */
 	private static final double SEEN = 48;
 	private static final int MOST = 24;
@@ -91,7 +93,12 @@ public final class Pets {
 			this.type = type;
 		}
 
-		/** What its normal size has to be multiplied with to be as big as a pet may be. */
+		/** How far below its feet the game draws it, in blocks: squids hang down from where they are. */
+		public float hangs() {
+			return this.id.endsWith("squid") ? 1.28F : 0F;
+		}
+
+		/** What its normal size has to be multiplied with to have a size of 1. */
 		float limit() {
 			return Math.min(HIGHEST / Math.max(this.tall, this.type.getHeight()), WIDEST / Math.max(this.wide * 0.7F, this.type.getWidth()));
 		}
@@ -214,6 +221,8 @@ public final class Pets {
 		add("witch", "Witch", Moves.WALK, 2.5F, 1F);
 		add("strider", "Strider", Moves.WALK, 1.8F, 1.3F);
 		add("spider", "Spider", Moves.WALK, 1F, 2.1F);
+		add("squid", "Squid", Moves.FLY, 2.08F, 1.1F);
+		add("glow_squid", "Glow squid", Moves.FLY, 2.08F, 1.1F, true);
 		add("bat", "Bat", Moves.FLY, 0.9F, 1F);
 		add("vex", "Vex", Moves.FLY, 0.9F, 1.2F, true);
 		add("phantom", "Phantom", Moves.FLY, 0.7F, 2.6F);
@@ -265,7 +274,7 @@ public final class Pets {
 		ClientSettings.pick("pet", kind == null ? "" : kind.id);
 	}
 
-	/** The size chosen for your own pet, compared to the biggest it may be: 0.2 to 1. */
+	/** The size chosen for your own pet, where 1 is half as high as you: 0.2 to 4. */
 	public static float size() {
 		String text = ClientSettings.pick("petSize");
 		if (!text.equals(sizeText)) {
@@ -284,7 +293,7 @@ public final class Pets {
 	}
 
 	private static float allowed(float share) {
-		return Float.isFinite(share) ? Mth.clamp(share, SMALLEST, 1F) : 1F;
+		return Float.isFinite(share) ? Mth.clamp(share, SMALLEST, BIGGEST) : 1F;
 	}
 
 	// --- where your own pet is ---
@@ -596,7 +605,7 @@ public final class Pets {
 			}
 			Looks looks = Looks.of(each.getKey());
 			if (looks != null) {
-				tag.show(looks.petName().isEmpty() ? life.kind.name : looks.petName(), life.top(Cosmetics.partialTick()), 0F);
+				tag.show(life.kind.name, life.top(Cosmetics.partialTick()), 0F);
 			}
 		}
 	}

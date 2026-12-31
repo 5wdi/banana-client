@@ -31,7 +31,11 @@ final class MusicPage extends Page {
 			.heading("music", "Song")
 			.options(Music.FROM, Music.LATER)
 			.heading("sparkle", "Words in the sky")
-			.options(Music.COPIES, Music.SIZE, Music.FAR, Music.LETTERS, Music.STYLE, Music.DEPTH, Music.COLOR, Music.STAY);
+			.options(Music.COPIES, Music.SIZE, Music.FAR, Music.SHOWS, Music.HIGH, Music.SPREAD, Music.STAY, Music.FOLLOW, Music.WALLS)
+			.heading("brush", "How they look")
+			.options(Music.COLOR, Music.CHANGE, Music.CLEAR, Music.LETTERS, Music.STYLE, Music.TILT, Music.OUTLINE, Music.DEPTH, Music.DEEP)
+			.heading("refresh", "How they move")
+			.options(Music.COMES, Music.MOVES, Music.GOES);
 	}
 
 	@Override

@@ -62,6 +62,7 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		if (state.isInvisible || minecraft.player == null) {
 			return;
 		}
+		Emotes.submit(pose, collector, light, state);
 		Pets.onPlayer(this.getParentModel(), pose, collector, light, state);
 		if (state.id != minecraft.player.getId()) {
 			OtherCats.onPlayer(this.getParentModel(), pose, collector, light, state);
@@ -149,7 +150,7 @@ public final class Cosmetics extends RenderLayer<AvatarRenderState, PlayerModel>
 		// Through your own eyes you only see a cat that isn't on you.
 		if (CatLife.YOURS.inWorld() || !minecraft.options.getCameraType().isFirstPerson() && !minecraft.player.isInvisible()) {
 			String id = NameTags.yourCat();
-			name(tag, CatLife.YOURS, minecraft.player, NameTags.cat(id, NameTags.given("cat", id)));
+			name(tag, CatLife.YOURS, minecraft.player, NameTags.cat(id));
 		}
 	}
 

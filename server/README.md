@@ -1,6 +1,6 @@
 # Banana Client online
 
-The small server that lets players with Banana Client see each other's cosmetics, be friends and join giveaways. It runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/), and the free plan is enough. The messages are described in the mod's protocol, this folder is the server's side of it.
+The small server that lets players with Banana Client see each other's cosmetics, be friends, talk in the Live Chat and join giveaways. It runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/), and the free plan is enough. The messages are described in the mod's protocol, this folder is the server's side of it.
 
 ## Set it up (about 5 minutes, free)
 
@@ -26,6 +26,12 @@ Also write the same names at `ADMINS` in `wrangler.jsonc`, in the copy that Clou
 
 If a name changes, it stops being an admin. A uuid works too and never changes.
 
+## Discord roles
+
+The banana next to your name is gold for owners, purple for boosters, and so on. In the mod you get a code in the Friends tab, and you type it in our Discord with `/link`. The Discord bot then tells this server your role, and nothing else: no Discord name or id ever comes here.
+
+The bot signs everything it says with a key that only it has. Its public half is `BOT` at the top of `src/ranks.js`. If you run your own server and bot, put your own key there.
+
 ## What is saved
 
 | Saved | For how long |
@@ -34,6 +40,9 @@ If a name changes, it stops being an admin. A uuid works too and never changes.
 | Your friends and friend requests | Until you or they remove them |
 | Which giveaways you joined, and won | Until 3 days after the giveaway ends |
 | A prize you don't know about yet | Until you come online |
+| Your role from Discord, if you linked it | Until you type `/unlink` there |
+| What you write in the Live Chat | 1 day, then it goes when the next person opens the chat |
+| Who reported a message, and who staff muted | 1 day, and until the mute is over |
 
 **Not saved:** your IP address, which Minecraft server you play on, what you wear and who is around you. Those last two, and your IP to limit connections, are only kept while you are connected. The server never gets your Minecraft login: the mod proves who you are with the chat key that Mojang gives every player.
 
@@ -43,7 +52,7 @@ Two players only see each other's cosmetics if both are around each other. So no
 
 ## Limits
 
-2000 players online at once, 4 connections per home, 200 friends, 50 open requests, 10 giveaways at a time. They are all in `src/clean.js`.
+2000 players online at once, 4 connections per home, 200 friends, 50 open requests, the newest 500 chat messages, 10 giveaways at a time. They are all in `src/clean.js`.
 
 Cloudflare's free plan stops at 100,000 requests a day, and 20 messages count as one. If that is ever too little, the server stops until midnight UTC and the mod just shows no cosmetics of others.
 
@@ -56,6 +65,8 @@ Cloudflare's free plan stops at 100,000 requests a day, and 20 messages count as
 | `src/identity.js` | Checks with Mojang's keys that a player is real |
 | `src/keys.js` | Mojang's public keys, for when Mojang doesn't answer the server |
 | `src/friends.js` | Friends and requests |
+| `src/ranks.js` | What the Discord bot says about roles, and the codes to link |
+| `src/chat.js` | The Live Chat, what can't be said there, reports and mutes |
 | `src/giveaways.js` | Giveaways and picking the winners |
 | `src/clean.js` | Limits, and making everything from players safe |
 

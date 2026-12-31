@@ -45,6 +45,10 @@ public final class LyricsSky {
 		/** How much bigger one unit of the text is, in blocks. */
 		float scale;
 		int color;
+		/** Counts the words, so not all of them do the same at once. */
+		int number;
+		/** Where you were, when it comes along with you. */
+		Vec3 from = Vec3.ZERO;
 		long born;
 		/** When it begins to go, in milliseconds since it came. */
 		float stays;
@@ -114,6 +118,9 @@ public final class LyricsSky {
 		double time = Music.time(song);
 		int at = Lyrics.line(lines, time);
 		int which = at < 0 ? -1 : lines.get(at).word(time);
+		// More than one word at a time: the first of them stands for all.
+		int together = Music.SHOWS.chosen() == 3 ? Integer.MAX_VALUE : Music.SHOWS.chosen() + 1;
+		which = which < 0 ? which : which / together * together;
 		if (at == line && which == word || !song.playing()) {
 			return;
 		}
@@ -124,8 +131,10 @@ public final class LyricsSky {
 		line = at;
 		word = which;
 		if (which >= 0 && minecraft.player != null) {
-			Lyrics.Word sung = lines.get(at).words().get(which);
-			fly(Music.letters(sung.text()), (float) (sung.to() - sung.from()) * 1000F, minecraft.player, camera, now);
+			List<Lyrics.Word> words = lines.get(at).words();
+			List<Lyrics.Word> sung = words.subList(which, (int) Math.min(words.size(), (long) which + together));
+			String text = String.join(" ", sung.stream().map(Lyrics.Word::text).toList());
+			fly(Music.letters(text), (float) (sung.getLast().to() - sung.getFirst().from()) * 1000F, minecraft.player, camera, now);
 		}
 	}
 
@@ -142,12 +151,14 @@ public final class LyricsSky {
 		// A long word may not go all around you.
 		tall = Math.min(tall, far * 0.95F * caps / width);
 		int copies = Music.COPIES.chosen() == 0 ? 1 : Music.COPIES.chosen() == 1 ? 2 : 4;
-		float side = (count % 3 - 1) * 19F + (RANDOM.nextFloat() - 0.5F) * 7F;
+		float spread = Music.SPREAD.get() / 100F;
+		float side = ((count % 3 - 1) * 19F + (RANDOM.nextFloat() - 0.5F) * 7F) * spread;
 		// Long words stay nearer to the middle, or their ends would be out of sight.
 		side *= Math.min(1F, 26F * RAD * far / Math.max(0.01F, tall / caps * width));
-		float high = 15F + count % 2 * 9F + RANDOM.nextFloat() * 6F;
-		float roll = (RANDOM.nextFloat() - 0.5F) * 13F;
-		float turned = (RANDOM.nextFloat() - 0.5F) * 26F;
+		float high = Music.HIGH.get() + (count % 2 * 9F + RANDOM.nextFloat() * 6F) * spread;
+		float tilt = Music.TILT.get() / 100F;
+		float roll = (RANDOM.nextFloat() - 0.5F) * 13F * tilt;
+		float turned = (RANDOM.nextFloat() - 0.5F) * 26F * tilt;
 		for (int i = 0; i < copies; i++) {
 			Flying each = new Flying();
 			each.text = styled.getVisualOrderText();
@@ -162,9 +173,11 @@ public final class LyricsSky {
 			each.yaw = yaw + turned;
 			each.pitch = -high * 0.75F;
 			each.roll = roll;
-			each.color = Music.color(count);
+			each.color = Music.color(Music.CHANGE.chosen() == 1 ? line : count);
+			each.number = count;
+			each.from = camera;
 			each.born = now;
-			each.stays = Mth.clamp(sung, 180F, 2600F) + (Music.STAY.chosen() == 2 ? 500F : 60F);
+			each.stays = Mth.clamp(sung, 180F, Music.SHOWS.chosen() == 0 ? 2600F : 9000F) + (Music.STAY.chosen() == 2 ? 500F : 60F);
 			WORDS.add(each);
 		}
 		while (WORDS.size() > MOST) {
@@ -181,16 +194,47 @@ public final class LyricsSky {
 		float age = now - each.born;
 		float in = Mth.clamp(age / 150F, 0F, 1F);
 		float out = Mth.clamp((age - each.stays) / leaves, 0F, 1F);
-		float strength = in * (1F - out * out);
+		int comes = Music.COMES.chosen();
+		if (comes > 0) {
+			// The others take a bit longer than a pop.
+			in = Cosmetics.ease(age, 0F, 340F);
+		}
+		float clear = Music.CLEAR.get() / 100F;
+		float strength = in * (1F - out * out) * clear;
 		if (strength < 0.03F) {
 			return;
 		}
 		// Pops up a bit too big, settles, and grows again slowly while it goes.
 		float left = 1F - in;
-		float size = 1F + 0.22F * Mth.sin(in * Mth.PI) - 0.45F * left * left + 0.03F * Math.min(1F, age / 1500F) + 0.12F * out;
-		float rise = each.scale * each.caps * (0.1F * age / 1000F + 0.5F * out * out);
+		int goes = Music.GOES.chosen();
+		float size = 1F + 0.03F * Math.min(1F, age / 1500F);
+		if (comes == 0) {
+			size += 0.22F * Mth.sin(in * Mth.PI) - 0.45F * left * left;
+		} else if (comes == 3) {
+			size -= 0.6F * left;
+		}
+		size += goes == 0 ? 0.12F * out : goes == 1 ? -0.9F * out * out : goes == 3 ? 0.9F * out * out : goes == 4 ? -0.5F * out : 0F;
+		float unit = each.scale * each.caps;
+		float time = age / 1000F + each.number * 0.7F;
+		int moves = Music.MOVES.chosen();
+		float sway = moves == 2 ? 6F * Mth.sin(time * 2.2F) : 0F;
+		if (moves == 3) {
+			float beat = 1F - time * 2F % 1F;
+			size *= 1F + 0.07F * beat * beat;
+		}
+		float spin = (comes == 3 ? -200F * left * left : 0F) + (goes == 4 ? 220F * out * out : 0F);
+		float rise = unit * (0.1F * age / 1000F + (goes == 0 ? 0.5F : goes == 2 ? -2.2F : 0F) * out * out);
+		rise += comes == 4 ? unit * 1.6F * left * left : comes == 5 ? -unit * 0.25F * left : 0F;
+		rise += moves == 1 ? unit * 0.13F * Mth.sin(time * 1.8F) : 0F;
+		if (Music.FOLLOW.chosen() == 1) {
+			camera = each.from;
+		}
 		Matrix4f place = new Matrix4f().translation((float) (each.at.x - camera.x), (float) (each.at.y - camera.y) + rise, (float) (each.at.z - camera.z));
-		place.rotateYXZ((180F - each.yaw) * RAD, -each.pitch * RAD, each.roll * RAD);
+		place.rotateYXZ((180F - each.yaw) * RAD, -each.pitch * RAD, (each.roll + sway + spin) * RAD);
+		if (comes == 2) {
+			// From the side, one word from the left and the next from the right.
+			place.translate((each.number % 2 == 0 ? -1F : 1F) * unit * 3.2F * left * left, 0F, 0F);
+		}
 		place.scale(each.scale * size, -each.scale * size, each.scale * size);
 		if (Music.STYLE.chosen() == 1) {
 			// The top of the letters goes to the right.
@@ -201,8 +245,22 @@ public final class LyricsSky {
 		float x = -each.width / 2F;
 		// The game puts the bottom of the letters 7 below the start, whatever the size of the font.
 		float y = each.caps / 2F - 7F;
+		int front = Music.CHANGE.chosen() == 2 && Music.COLOR.chosen() == 4 ? 0xFF000000 | Mth.hsvToRgb((now % 6000 / 6000F + each.number * 0.05F) % 1F, 0.5F, 1F) : each.color;
+		int deepColor = switch (Music.DEEP.chosen()) {
+			case 1 -> front;
+			case 2 -> 0xFF000000;
+			case 3 -> HudRenderer.ORANGE;
+			default -> 0xFF1E1533;
+		};
+		int outline = switch (Music.OUTLINE.chosen()) {
+			case 1 -> 0x101018;
+			case 2 -> 0xFFFFFF;
+			case 3 -> HudRenderer.ORANGE;
+			default -> 0;
+		};
+		Font.DisplayMode mode = Music.WALLS.chosen() == 1 ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL;
 		for (int i = layers; i >= 0; i--) {
-			int color = i == 0 ? each.color : Ui.mix(each.color, 0xFF1E1533, 0.42F + 0.36F * i / layers);
+			int color = i == 0 ? front : Ui.mix(front, deepColor, Music.DEEP.chosen() == 0 ? 0.42F + 0.36F * i / layers : 0.7F + 0.3F * i / layers);
 			float seen = i == 0 ? strength : strength * strength * 0.9F;
 			if (seen < 0.03F) {
 				continue;
@@ -211,7 +269,7 @@ public final class LyricsSky {
 			layer.last().set(pose.last());
 			layer.mulPose(place);
 			layer.translate(deep * 0.35F * i, deep * 0.35F * i, -deep * i);
-			collector.submitText(layer, x, y, each.text, false, Font.DisplayMode.NORMAL, FULL_BRIGHT, Ui.alpha(color, seen), 0, 0);
+			collector.submitText(layer, x, y, each.text, false, mode, FULL_BRIGHT, Ui.alpha(color, seen), 0, i == 0 && Music.OUTLINE.chosen() > 0 ? Ui.alpha(outline, seen) : 0);
 		}
 	}
 }
